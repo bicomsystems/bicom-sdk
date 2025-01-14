@@ -1,0 +1,28 @@
+.input-wrapper {
+    width: 50%;
+    display: flex;
+    flex-direction: row;
+    gap: 15px;
+}
+
+.input-wrapper-column {
+  width: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+  
+.hide-input-icon {
+  cursor: pointer;
+}
+
+.actions-wrapper {
+  display: flex;
+  gap: 20px;
+}
+
+button {
+  font-size: 14px;
+  margin: 10px 5px;
+  min-width: 60px;
+}

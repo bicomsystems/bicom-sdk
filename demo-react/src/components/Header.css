@@ -1,0 +1,16 @@
+.header {
+  height: 70px;
+}
+  
+.header-title {
+  margin: 0;
+  font-weight: 500;
+}
+
+.pi-circle-fill.connected {
+  color: green;
+}
+
+.pi-circle-fill.not-connected {
+  color: red;
+}

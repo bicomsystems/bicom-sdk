@@ -1,0 +1,28 @@
+.active-call-content-wrapper {
+  display: flex;
+  min-width: fit-content;
+  flex-direction: row;
+}
+  
+.remote-number {
+  align-self: center;
+  font-weight: bold;
+  margin-right: 20px;
+}
+  
+button {
+  font-size: 14px;
+  margin: 0px 5px;
+  min-width: 60px;
+}
+  
+.dtmf-input {
+  margin: auto;
+  margin-left: 15px;
+}
+
+.active-calls-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
