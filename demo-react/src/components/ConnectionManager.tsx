@@ -7,43 +7,31 @@ import "./ConnectionManager.css";
 import { LocalStorageKeys } from "../helpers/LocalStorageKeys";
 
 interface ConnectionManagerProps {
-  onConnect: (
-    host: string,
-    extension: string,
-    secret: string,
-    displayName: string,
-    appName: string
-  ) => void;
+  onConnect: (host: string, email: string, password: string) => void;
   onDisconnect: () => void;
-  sipConnected: boolean;
+  allowDisconnect: boolean;
 }
 
-interface AuthData {
+interface SipAuthData {
   host: string;
-  extensionNumber: string;
-  displayName: string;
-  appName: string;
-  secret: string;
+  email: string;
+  password: string;
 }
 
 function ConnectionManager(props: ConnectionManagerProps) {
   const [host, setHost] = useState("");
-  const [extensionNumber, setExtensionNumber] = useState("");
-  const [displayName, setDisplayName] = useState("");
-  const [appName, setAppName] = useState("");
-  const [secret, setSecret] = useState("");
-  const [secretVisible, setSecretVisible] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
 
   const connect = () => {
-    const authData: AuthData = {
+    const sipAuthData: SipAuthData = {
       host: host,
-      extensionNumber: extensionNumber,
-      displayName: displayName,
-      appName: appName,
-      secret: secret,
+      email: email,
+      password: password,
     };
-    localStorage.setItem(LocalStorageKeys.AUTH, JSON.stringify(authData));
-    props.onConnect(host, extensionNumber, secret, displayName, appName);
+    localStorage.setItem(LocalStorageKeys.AUTH, JSON.stringify(sipAuthData));
+    props.onConnect(host, email, password);
   };
 
   const disconnect = () => {
@@ -53,12 +41,10 @@ function ConnectionManager(props: ConnectionManagerProps) {
   useEffect(() => {
     const storedAuthData = localStorage.getItem(LocalStorageKeys.AUTH);
     if (storedAuthData) {
-      const authData: AuthData = JSON.parse(storedAuthData);
-      setHost(authData.host);
-      setExtensionNumber(authData.extensionNumber);
-      setDisplayName(authData.displayName);
-      setAppName(authData.appName);
-      setSecret(authData.secret);
+      const sipAuthData: SipAuthData = JSON.parse(storedAuthData);
+      setHost(sipAuthData.host);
+      setEmail(sipAuthData.email);
+      setPassword(sipAuthData.password);
     }
   }, []);
 
@@ -72,45 +58,28 @@ function ConnectionManager(props: ConnectionManagerProps) {
           placeholder="Host"
         />
         <InputText
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           type="text"
-          placeholder="Display Name"
+          placeholder="Email"
         />
         <IconField iconPosition="left">
           <InputIcon
             className={`pi ${
-              secretVisible ? "pi-eye" : "pi-eye-slash"
+              passwordVisible ? "pi-eye" : "pi-eye-slash"
             } hide-input-icon`}
-            onClick={() => setSecretVisible(!secretVisible)}
+            onClick={() => setPasswordVisible(!passwordVisible)}
           />
           <InputText
-            value={secret}
-            onChange={(e) => setSecret(e.target.value)}
-            type={secretVisible ? "text" : "password"}
-            placeholder="Secret"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            type={passwordVisible ? "text" : "password"}
+            placeholder="Password"
           />
         </IconField>
-      </div>
-      <div className="input-wrapper-column">
-        <InputText
-          value={extensionNumber}
-          onChange={(e) => setExtensionNumber(e.target.value)}
-          keyfilter="int"
-          type="text"
-          placeholder="Extension Number"
-        />
-
-        <InputText
-          value={appName}
-          onChange={(e) => setAppName(e.target.value)}
-          type="text"
-          placeholder="App Name"
-        />
-
         <div className="actions-wrapper">
           <Button
-            disabled={!props.sipConnected}
+            disabled={!props.allowDisconnect}
             label="Disconnect"
             icon="pi pi-times"
             severity="danger"
@@ -118,7 +87,7 @@ function ConnectionManager(props: ConnectionManagerProps) {
             onClick={disconnect}
           />
           <Button
-            disabled={props.sipConnected}
+            disabled={props.allowDisconnect}
             label="Connect"
             icon="pi pi-link"
             onClick={connect}

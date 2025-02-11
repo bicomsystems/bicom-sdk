@@ -1,6 +1,6 @@
 import Aura from '@primevue/themes/aura';
 import 'primeicons/primeicons.css';
-import { Button, Chip, Divider, IconField, InputIcon, InputText, Toolbar } from 'primevue';
+import { Button, Chip, Divider, IconField, InputIcon, InputText, Toolbar, Checkbox } from 'primevue';
 import ToastService from 'primevue/toastservice';
 import PrimeVue from 'primevue/config';
 import { createApp } from 'vue';
@@ -18,6 +18,7 @@ app
   .component('IconField', IconField)
   .component('InputIcon', InputIcon)
   .component('Divider', Divider)
+  .component('Checkbox', Checkbox)
   .use(PrimeVue, {
     // Default theme configuration
     theme: {

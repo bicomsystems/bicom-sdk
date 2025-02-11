@@ -1,12 +1,14 @@
 <template>
   <div class="input-wrapper">
-    <InputText v-model="host" type="text" placeholder="Host"></InputText>
-    <InputText v-model="extensionNumber" type="text" placeholder="Extension Number"></InputText>
-    <InputText v-model="displayName" type="text" placeholder="Display Name"></InputText>
-    <InputText v-model="appName" type="text" placeholder="App Name"></InputText>
+    <InputText v-model="host" class="text-input" type="text" placeholder="Host"></InputText>
+    <InputText v-model="email" class="text-input" type="text" placeholder="Email"></InputText>
     <IconField>
-      <InputIcon class="pi hide-input-icon" :class="[secretVisible ? 'pi-eye' : 'pi-eye-slash']" @click="secretVisible = !secretVisible" />
-      <InputText v-model="secret" :type="secretVisible ? 'text' : 'password'" placeholder="Secret"></InputText>
+      <InputIcon
+        class="pi hide-input-icon"
+        :class="[passwordVisible ? 'pi-eye' : 'pi-eye-slash']"
+        @click="passwordVisible = !passwordVisible"
+      />
+      <InputText v-model="password" class="text-input" :type="passwordVisible ? 'text' : 'password'" placeholder="Password"></InputText>
     </IconField>
     <div class="actions-wrapper">
       <Button :disabled="!sipConnected" label="Disconnect" icon="pi pi-times" severity="danger" @click="disconnect"></Button>
@@ -16,7 +18,7 @@
 </template>
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { useSipStore } from '../stores/sip';
+import { useSipStore } from '../stores/connection';
 import { ConnectionState } from 'bicom-sdk';
 import { LocalStorageKeys } from '../helpers/LocalStorageKeys';
 
@@ -27,29 +29,23 @@ const sipConnected = computed(() => {
 });
 
 const host = ref('');
-const extensionNumber = ref('');
-const displayName = ref('');
-const appName = ref('');
-const secret = ref('');
+const email = ref('');
+const password = ref('');
 
-const secretVisible = ref(false);
+const passwordVisible = ref(false);
 
 const aggregatedAuthData = computed({
   get() {
     return {
       host: host.value,
-      extensionNumber: extensionNumber.value,
-      displayName: displayName.value,
-      appName: appName.value,
-      secret: secret.value,
+      email: email.value,
+      password: password.value,
     };
   },
   set(data) {
     host.value = data.host;
-    extensionNumber.value = data.extensionNumber;
-    displayName.value = data.displayName;
-    appName.value = data.appName;
-    secret.value = data.secret;
+    email.value = data.email;
+    password.value = data.password;
   },
 });
 
@@ -74,8 +70,12 @@ function disconnect() {
 div.input-wrapper {
   width: 50%;
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: auto;
   gap: 15px;
+
+  .text-input {
+    width: 350px;
+  }
 
   .hide-input-icon {
     cursor: pointer;

@@ -10,23 +10,17 @@ import { AlreadyDisconnectedError, NotConnectedError, Call } from "bicom-sdk";
 
 interface MainContentProps {
   sdkConnector: SdkConnector;
-  sipConnected: boolean;
   activeCalls: Call[];
+  allowDisconnect: boolean;
   showToastMessage: (message: ToastMessageOptions) => void;
 }
 
 function MainContent(props: MainContentProps) {
   const audioElement = useRef<HTMLAudioElement>(null);
 
-  const connect = (
-    host: string,
-    extension: string,
-    secret: string,
-    displayName: string,
-    appName: string
-  ) => {
+  const connect = (host: string, email: string, password: string) => {
     try {
-      props.sdkConnector.connect(host, extension, secret, displayName, appName);
+      props.sdkConnector.connect(host, email, password);
     } catch (err: unknown) {
       if (isNotConnectedError(err)) {
         const error: NotConnectedError = err;
@@ -64,8 +58,12 @@ function MainContent(props: MainContentProps) {
     }
   };
 
-  const hangup = (callId: string) => {
-    props.sdkConnector.hangup(callId);
+  const hangup = (callId: string, supervisedTransferInProgress: boolean) => {
+    if (supervisedTransferInProgress) {
+      props.sdkConnector.cancelSupervisedTransfer(callId);
+    } else {
+      props.sdkConnector.hangup(callId);
+    }
   };
 
   const answer = (callId: string) => {
@@ -91,6 +89,26 @@ function MainContent(props: MainContentProps) {
 
   const sendDTMF = (callId: string, digit: string) => {
     props.sdkConnector.sendDTMF(callId, digit);
+  };
+
+  const transferCall = (
+    callId: string,
+    number: string,
+    supervised: boolean
+  ) => {
+    if (supervised) {
+      props.sdkConnector.transferCallSupervised(callId, number);
+    } else {
+      props.sdkConnector.transferCall(callId, number);
+    }
+  };
+
+  const completeSupervisedTransfer = (callId: string) => {
+    props.sdkConnector.completeSupervisedTransfer(callId);
+  };
+
+  const cancelSupervisedTransfer = (callId: string) => {
+    props.sdkConnector.cancelSupervisedTransfer(callId);
   };
 
   function checkIfErrorHasMessage(err: unknown) {
@@ -128,7 +146,7 @@ function MainContent(props: MainContentProps) {
       <ConnectionManager
         onConnect={connect}
         onDisconnect={disconnect}
-        sipConnected={props.sipConnected}
+        allowDisconnect={props.allowDisconnect}
       />
       <Divider />
       <div className="call-wrapper">
@@ -145,6 +163,8 @@ function MainContent(props: MainContentProps) {
             onHold={hold}
             onUnhold={unhold}
             onSendDtmf={sendDTMF}
+            onTransferCall={transferCall}
+            onCompleteSupervisedTransfer={completeSupervisedTransfer}
           />
         </div>
       </div>

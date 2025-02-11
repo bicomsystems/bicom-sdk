@@ -3,9 +3,31 @@
   min-width: fit-content;
   flex-direction: row;
 }
-  
+
+.active-call-functions-container {
+  display: flex;
+  min-width: fit-content;
+  flex-direction: column;
+}
+
+.call-info-container {
+  display: flex;
+  min-width: fit-content;
+  flex-direction: column;
+  margin: 5px;
+  margin-top:10px;
+}
+
+.secondary-call-functions-container {
+  display: flex;
+  min-width: fit-content;
+  flex-direction: column;
+  margin-left: 10px;
+  justify-content: space-between;
+}
+
 .remote-number {
-  align-self: center;
+  margin-top: 10px;
   font-weight: bold;
   margin-right: 20px;
 }
