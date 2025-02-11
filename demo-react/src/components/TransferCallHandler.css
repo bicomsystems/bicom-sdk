@@ -1,0 +1,11 @@
+.transfer-content-wrapper {
+  display: flex;
+  margin: 10px;
+  gap: 15px;
+  flex-direction: row;
+  align-items: center;
+}
+
+.supervised-checkbox-label {
+  margin-left: 5px;
+}

@@ -17,6 +17,7 @@ function App() {
 
   var [sipConnected, setSipConnected] = useState(false);
   var [activeCalls, setActiveCalls] = useState<Call[]>([]);
+  var [allowDisconnect, setAllowDisconnect] = useState(false);
 
   const showToastMessage = (message: ToastMessageOptions) => {
     toast.current?.show(message);
@@ -41,8 +42,33 @@ function App() {
             life: 2000,
           });
           break;
+        case ConnectionState.SIP_DISCONNECTED:
+          toast.current?.show({
+            severity: "info",
+            summary: "Info",
+            detail: "SIP connection closed.",
+            life: 2000,
+          });
+          break;
+        case ConnectionState.CONNECTING:
+          toast.current?.show({
+            severity: "info",
+            summary: "Info",
+            detail: "Connecting.",
+            life: 2000,
+          });
+          break;
+        case ConnectionState.AUTHORIZING_PW_PROXY_FAILED:
+          toast.current?.show({
+            severity: "error",
+            summary: "Error",
+            detail: "Authorization failed.",
+            life: 2000,
+          });
+          break;
       }
       setSipConnected(connectionState === ConnectionState.CONNECTED);
+      setAllowDisconnect(connectionState !== ConnectionState.DISCONNECTED);
     }
 
     onActiveCallsUpdated(activeCalls: Call[]) {
@@ -59,7 +85,7 @@ function App() {
       <div className="content">
         <MainContent
           sdkConnector={sdkConnector}
-          sipConnected={sipConnected}
+          allowDisconnect={allowDisconnect}
           activeCalls={activeCalls}
           showToastMessage={showToastMessage}
         />

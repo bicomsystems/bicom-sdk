@@ -1,7 +1,7 @@
 {
   "name": "demo-vue",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@primevue/themes": "^4.2.5",
-    "bicom-sdk": "file:../bicom-sdk-1.0.0.tgz",
+    "bicom-sdk": "file:../bicom-sdk-1.0.1.tgz",
     "pinia": "^2.3.0",
     "primeicons": "^7.0.0",
     "primevue": "^4.2.5",

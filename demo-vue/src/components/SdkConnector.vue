@@ -7,7 +7,19 @@
         <Dialer @call="call" />
       </div>
       <div class="active-calls">
-        <ActiveCall @hangup="hangup" @answer="answer" @mute="mute" @unmute="unmute" @hold="hold" @unhold="unhold" @send-dtmf="sendDTMF" />
+        <ActiveCall
+          @hangup="hangup"
+          @answer="answer"
+          @mute="mute"
+          @unmute="unmute"
+          @hold="hold"
+          @unhold="unhold"
+          @send-dtmf="sendDTMF"
+          @transfer="transferCall"
+          @transfer-supervised="transferCallSupervised"
+          @transfer-supervised-cancel="transferSupervisedCancel"
+          @transfer-supervised-complete="transferSupervisedComplete"
+        />
       </div>
     </div>
   </div>
@@ -16,12 +28,12 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { useSipStore } from '../stores/sip';
+import { useSipStore } from '../stores/connection';
 import ConnectionManager from './ConnectionManager.vue';
 import Dialer from './Dialer.vue';
 import ActiveCall from './ActiveCall.vue';
 import { useToast } from 'primevue/usetoast';
-import { BicomSDK, AlreadyDisconnectedError, NotConnectedError, ConnectionState, StatusEvents, CallManagerEvents } from 'bicom-sdk';
+import { BicomSDK, AlreadyDisconnectedError, NotConnectedError, ConnectionState, StatusEvents, Call } from 'bicom-sdk';
 
 const store = useSipStore();
 const toast = useToast();
@@ -36,32 +48,27 @@ onMounted(() => {
       case ConnectionState.CONNECTED:
         toast.add({ severity: 'info', summary: 'Info', detail: 'Connection established.', life: 2000 });
         break;
+      case ConnectionState.AUTHORIZING_PW_PROXY_FAILED:
+        toast.add({ severity: 'error', summary: 'Error', detail: 'Authorization failed.', life: 2000 });
+        break;
+      case ConnectionState.SIP_DISCONNECTED:
+        toast.add({ severity: 'warn', summary: 'Warning', detail: 'SIP not connected.', life: 2000 });
+        break;
       case ConnectionState.DISCONNECTED:
         toast.add({ severity: 'info', summary: 'Info', detail: 'Connection closed.', life: 2000 });
         break;
     }
   });
-  sdk.emitter.on(StatusEvents.CALL_STATE_CHANGED, (eventData) => {
-    switch (eventData.event) {
-      case CallManagerEvents.ADDED:
-        store.addToActiveCalls(eventData.callData);
-        break;
-      case CallManagerEvents.REMOVED:
-        store.removeFromActiveCalls(eventData.id);
-        break;
-      case CallManagerEvents.SESSION_ESTABLISHED:
-        store.updateActiveCall(eventData.callData);
-        break;
-    }
+  sdk.emitter.on(StatusEvents.CALL_LIST_UPDATED, (calls: Call[]) => {
+    store.updateActiveCallsList(calls);
   });
 });
 
-function connect(authData: { host: string; extensionNumber: string; displayName: string; appName: string; secret: string }) {
-  sdk.setAuthData(authData.host, authData.extensionNumber, authData.displayName, authData.appName, authData.secret);
+function connect(authData: { host: string; email: string; password: string }) {
   try {
-    sdk.connect();
+    sdk.connect(authData.email, authData.password, authData.host);
   } catch (err: unknown) {
-    if (isNotConnectedError(err)) {
+    if (checkIsValidError(err)) {
       const error: NotConnectedError = err;
       if (checkIfErrorHasMessage(error)) {
         showErrorToast(error.message);
@@ -74,7 +81,7 @@ function call(number: string) {
   try {
     sdk.makeCall(number, audioElement.value);
   } catch (err) {
-    if (isNotConnectedError(err)) {
+    if (checkIsValidError(err)) {
       const error: NotConnectedError = err;
       if (checkIfErrorHasMessage(error)) {
         showErrorToast(error.message);
@@ -85,6 +92,22 @@ function call(number: string) {
 
 function sendDTMF(params: { callId: string; digit: string }) {
   sdk.sendDTMF(params.callId, params.digit);
+}
+
+function transferCall(transferData: { id: string; number: string }) {
+  sdk.transferCall(transferData.id, transferData.number);
+}
+
+function transferCallSupervised(transferData: { id: string; number: string }) {
+  sdk.transferCallSupervised(transferData.id, transferData.number);
+}
+
+function transferSupervisedCancel(callId: string) {
+  sdk.cancelSupervisedTransfer(callId);
+}
+
+function transferSupervisedComplete(callId: string) {
+  sdk.completeSupervisedTransfer(callId);
 }
 
 function answer(callId: string) {
@@ -115,7 +138,7 @@ function disconnect() {
   try {
     sdk.disconnect();
   } catch (err) {
-    if (isAlreadyDisconnectedError(err)) {
+    if (checkIsValidError(err)) {
       const error: AlreadyDisconnectedError = err;
       showErrorToast(error.message);
     } else {
@@ -137,11 +160,7 @@ function checkIfErrorHasMessage(err: unknown) {
   return err && typeof err === 'object' && 'message' in err && typeof err.message === 'string';
 }
 
-function isNotConnectedError(value: unknown): value is NotConnectedError {
-  return typeof value === 'object' && value !== null && 'message' in value;
-}
-
-function isAlreadyDisconnectedError(value: unknown): value is AlreadyDisconnectedError {
+function checkIsValidError(value: unknown): value is NotConnectedError | AlreadyDisconnectedError {
   return typeof value === 'object' && value !== null && 'message' in value;
 }
 </script>

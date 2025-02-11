@@ -1,10 +1,5 @@
 import { Call } from "bicom-sdk";
-import {
-  BicomSDK,
-  CallManagerEvents,
-  ConnectionState,
-  StatusEvents,
-} from "bicom-sdk";
+import { BicomSDK, ConnectionState, StatusEvents } from "bicom-sdk";
 import { SdkConnector, SdkConnectorListener } from "./SdkConnector";
 
 class DefaultSdkConnector implements SdkConnector {
@@ -13,43 +8,15 @@ class DefaultSdkConnector implements SdkConnector {
   activeCalls: Call[] = [];
 
   constructor() {
-    this.sdk.emitter.on(StatusEvents.CALL_STATE_CHANGED, (eventData) => {
-      switch (eventData.event) {
-        case CallManagerEvents.ADDED:
-          this.activeCalls.push(eventData.callData);
-          this.listener?.onActiveCallsUpdated(this.activeCalls);
-          break;
-        case CallManagerEvents.REMOVED:
-          const callToBeRemovedIndex = this.activeCalls.findIndex(
-            (call) => call.id === eventData.id
-          );
-          this.activeCalls.splice(callToBeRemovedIndex, 1);
-          this.listener?.onActiveCallsUpdated(this.activeCalls);
-          break;
-        case CallManagerEvents.SESSION_ESTABLISHED:
-          const callToBeUpdated = this.activeCalls.find(
-            (call) => call.id === eventData.callData.id
-          );
-          if (!callToBeUpdated) {
-            return;
-          }
-          Object.assign(callToBeUpdated, eventData.callData);
-          this.listener?.onActiveCallsUpdated(this.activeCalls);
-          break;
-      }
+    this.sdk.emitter.on(StatusEvents.CALL_LIST_UPDATED, (calls: Call[]) => {
+      this.activeCalls = calls;
+      this.listener?.onActiveCallsUpdated(this.activeCalls);
     });
 
     this.sdk.emitter.on(
       StatusEvents.CONNECTION_STATE_CHANGED,
       (connectionState: ConnectionState) => {
-        switch (connectionState) {
-          case ConnectionState.CONNECTED:
-            this.listener?.onConnectionChange(connectionState);
-            break;
-          case ConnectionState.DISCONNECTED:
-            this.listener?.onConnectionChange(connectionState);
-            break;
-        }
+        this.listener?.onConnectionChange(connectionState);
       }
     );
   }
@@ -58,15 +25,8 @@ class DefaultSdkConnector implements SdkConnector {
     this.listener = listener;
   }
 
-  connect(
-    host: string,
-    extension: string,
-    secret: string,
-    displayName: string,
-    appName: string
-  ) {
-    this.sdk.setAuthData(host, extension, displayName, appName, secret);
-    this.sdk.connect();
+  connect(host: string, email: string, password: string) {
+    this.sdk.connect(email, password, host);
   }
 
   disconnect() {
@@ -102,6 +62,22 @@ class DefaultSdkConnector implements SdkConnector {
 
   sendDTMF(callId: string, digit: string) {
     this.sdk.sendDTMF(callId, digit);
+  }
+
+  transferCall(callId: string, number: string) {
+    this.sdk.transferCall(callId, number);
+  }
+
+  transferCallSupervised(callId: string, number: string) {
+    this.sdk.transferCallSupervised(callId, number);
+  }
+
+  completeSupervisedTransfer(callId: string) {
+    this.sdk.completeSupervisedTransfer(callId);
+  }
+
+  cancelSupervisedTransfer(callId: string) {
+    this.sdk.cancelSupervisedTransfer(callId);
   }
 }
 

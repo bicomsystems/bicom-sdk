@@ -5,13 +5,25 @@
     </template>
     <template #end>
       <Chip class="py-0 pl-0 pr-4">
-        <template v-if="sipConnected">
-          <i class="pi pi-circle-fill connected" />
-          <span>SIP connected</span>
+        <template v-if="connectionState === ConnectionState.CONNECTED">
+          <i class="pi pi-circle-fill success" />
+          <span>Connected</span>
         </template>
-        <template v-else>
-          <i class="pi pi-circle-fill not-connected" />
+        <template v-else-if="connectionState === ConnectionState.SIP_DISCONNECTED">
+          <i class="pi pi-circle-fill warning" />
           <span>SIP not connected</span>
+        </template>
+        <template v-else-if="connectionState === ConnectionState.AUTHORIZING_PW_PROXY_FAILED">
+          <i class="pi pi-circle-fill error" />
+          <span>Auth failed</span>
+        </template>
+        <template v-else-if="connectionState === ConnectionState.CONNECTING">
+          <i class="pi pi-circle-fill warning" />
+          <span>Connecting</span>
+        </template>
+        <template v-else-if="connectionState === ConnectionState.DISCONNECTED">
+          <i class="pi pi-circle-fill error" />
+          <span>Not connected</span>
         </template>
       </Chip>
     </template>
@@ -20,13 +32,13 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useSipStore } from '../stores/sip';
+import { useSipStore } from '../stores/connection';
 import { ConnectionState } from 'bicom-sdk';
 
 const store = useSipStore();
 
-const sipConnected = computed(() => {
-  return store.getConnectionState === ConnectionState.CONNECTED;
+const connectionState = computed(() => {
+  return store.getConnectionState as ConnectionState;
 });
 </script>
 
@@ -39,11 +51,14 @@ const sipConnected = computed(() => {
   }
 
   .pi-circle-fill {
-    &.connected {
+    &.success {
       color: green;
     }
-    &.not-connected {
+    &.error {
       color: red;
+    }
+    &.warning {
+      color: orange;
     }
   }
 }
