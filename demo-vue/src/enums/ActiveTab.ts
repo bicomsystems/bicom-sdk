@@ -1,0 +1,6 @@
+export enum ActiveTab {
+  ACTIVE_CALLS = 0,
+  DYNAMIC_CONFERENCES,
+  STATIC_CONFERENCES,
+  VOICEMAILS,
+}

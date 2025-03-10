@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="content-wrapper">
-      <InputText v-model="number" type="text" placeholder="Enter a number" />
+      <InputText v-model="number" class="number-input" type="text" placeholder="Transfer to number" />
       <Button :disabled="!number.length" label="Transfer" icon="pi pi-phone" @click="transfer" />
       <div class="supervised-checkbox">
         <Checkbox v-model="supervised" binary></Checkbox>
@@ -53,6 +53,10 @@ function completeSupervisedTransfer() {
 div.content-wrapper {
   display: flex;
   gap: 15px;
+
+  .number-input {
+    width: 170px;
+  }
 
   .supervised-checkbox {
     margin: auto;

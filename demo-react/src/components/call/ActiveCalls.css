@@ -1,0 +1,19 @@
+.active-call-with-conf-info-content {
+  display: flex;
+  flex-direction: column;
+  flex: 0.4
+}
+
+button {
+  font-size: 14px;
+  margin: 0px 5px;
+  min-width: 60px;
+}
+
+.active-calls-wrapper {
+  display: flex;
+  flex-direction: row;
+  gap: 15px;
+  margin: 15px 15px 15px 0px;
+  overflow-x: auto;
+}

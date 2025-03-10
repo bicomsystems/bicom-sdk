@@ -1,5 +1,5 @@
 <template>
-  <div class="input-wrapper">
+  <div v-if="!sipConnected" class="input-wrapper" @keyup.enter="connect">
     <InputText v-model="host" class="text-input" type="text" placeholder="Host"></InputText>
     <InputText v-model="email" class="text-input" type="text" placeholder="Email"></InputText>
     <IconField>
@@ -11,11 +11,16 @@
       <InputText v-model="password" class="text-input" :type="passwordVisible ? 'text' : 'password'" placeholder="Password"></InputText>
     </IconField>
     <div class="actions-wrapper">
-      <Button :disabled="!sipConnected" label="Disconnect" icon="pi pi-times" severity="danger" @click="disconnect"></Button>
       <Button :disabled="sipConnected" label="Connect" icon="pi pi-link" @click="connect"></Button>
     </div>
   </div>
+  <div v-else class="input-wrapper">
+    <div v class="actions-wrapper">
+      <Button :disabled="!sipConnected" label="Disconnect" icon="pi pi-times" severity="danger" @click="disconnect"></Button>
+    </div>
+  </div>
 </template>
+
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useSipStore } from '../stores/connection';
@@ -66,9 +71,9 @@ function disconnect() {
   emit('disconnect');
 }
 </script>
+
 <style lang="scss" scoped>
 div.input-wrapper {
-  width: 50%;
   display: grid;
   grid-template-columns: auto;
   gap: 15px;
@@ -84,6 +89,7 @@ div.input-wrapper {
   div.actions-wrapper {
     display: flex;
     gap: 20px;
+    justify-content: flex-end;
   }
 }
 </style>

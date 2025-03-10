@@ -1,0 +1,71 @@
+.active-call-content-wrapper {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+}
+
+.active-call-unestablished {
+  display: flex;
+  flex-direction: column;
+  max-width:fit-content;
+  height:fit-content;
+  gap: 15px;
+}
+
+.remote-number {
+  font-weight: bold;
+  text-align: center;
+  flex: 1;
+}
+
+.active-call-unestablished-incoming {
+  display: flex;
+  flex-direction: column;
+  max-width:fit-content;
+  height:fit-content;
+  gap: 15px;
+}
+
+.active-call-unestablished-incoming-action-buttons {
+  display: flex;
+  flex-direction: row;
+}
+
+.active-call-established-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 15px;
+}
+
+.primary-call-functions-container {
+  display: flex;
+  flex-direction: row;
+  flex: 1;
+  justify-content: center;
+}
+
+.call-action-button {
+  flex: 1
+}
+
+.call-info-container-rec-enabled {
+  display: flex;
+  min-width: fit-content;
+  flex-direction: row;
+}
+
+.call-info-container-rec-disabled {
+  display: flex;
+  min-width: fit-content;
+  flex-direction: column;
+  margin-top:10px;
+}
+
+
+.secondary-call-functions-container {
+  display: flex;
+  min-width: fit-content;
+  flex-direction: column;
+  justify-content: space-between;
+}

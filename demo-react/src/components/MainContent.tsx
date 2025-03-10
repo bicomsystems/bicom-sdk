@@ -1,62 +1,57 @@
-import { useRef } from "react";
-import ConnectionManager from "./ConnectionManager";
 import Dialer from "./Dialer";
-import ActiveCall from "./ActiveCall";
 import { Divider } from "primereact/divider";
 import "./MainContent.css";
 import { SdkConnector } from "../sdk-connector/SdkConnector";
 import { ToastMessageOptions } from "primereact/toast";
-import { AlreadyDisconnectedError, NotConnectedError, Call } from "bicom-sdk";
+import { TabPanel, TabView } from "primereact/tabview";
+import {
+  Conference,
+  StaticConferenceInfo,
+  Voicemail,
+  VoicemailDownload,
+  VoicemailList,
+} from "bicom-sdk";
+import StaticConferences from "./conferences/StaticConferences";
+import DynamicConferences from "./conferences/DynamicConferences";
+import { CallModel } from "../types/CallModel";
+import { Device } from "bicom-sdk";
+import { useState } from "react";
+import AddConferenceParticipantsDialog from "./dialog/AddConferenceParticipantsDialog";
+import { InputText } from "primereact/inputtext";
+import { MuteAction } from "bicom-sdk";
+import AddToCallDialog from "./dialog/AddToCallDialog";
+import ActiveCalls from "./call/ActiveCalls";
+import Voicemails from "./voicemail/Voicemails";
 
 interface MainContentProps {
   sdkConnector: SdkConnector;
-  activeCalls: Call[];
-  allowDisconnect: boolean;
+  activeCalls: CallModel[];
+  staticConferences: StaticConferenceInfo[];
+  dynamicConferences: Conference[];
+  voicemailList: VoicemailList;
+  callRecordingEnabled: boolean;
   showToastMessage: (message: ToastMessageOptions) => void;
+  makeCall: (number: string) => void;
+  answerCall: (callId: string) => void;
 }
 
 function MainContent(props: MainContentProps) {
-  const audioElement = useRef<HTMLAudioElement>(null);
-
-  const connect = (host: string, email: string, password: string) => {
-    try {
-      props.sdkConnector.connect(host, email, password);
-    } catch (err: unknown) {
-      if (isNotConnectedError(err)) {
-        const error: NotConnectedError = err;
-        if (checkIfErrorHasMessage(error)) {
-          showErrorToast(error.message);
-        }
-      }
-    }
-  };
-
-  const disconnect = () => {
-    try {
-      props.sdkConnector.disconnect();
-    } catch (err: unknown) {
-      if (isAlreadyDisconnectedError(err)) {
-        const error: AlreadyDisconnectedError = err;
-        showErrorToast(error.message);
-      } else {
-        showErrorToast();
-      }
-    }
-  };
-
-  const call = (number: string) => {
-    const audioCurrent = audioElement.current ?? undefined;
-    try {
-      props.sdkConnector.makeCall(number, audioCurrent);
-    } catch (err: unknown) {
-      if (isNotConnectedError(err)) {
-        const error: NotConnectedError = err;
-        if (checkIfErrorHasMessage(error)) {
-          showErrorToast(error.message);
-        }
-      }
-    }
-  };
+  const [addStatConfPartDialogVisible, setAddStatConfPartDialogVisible] =
+    useState(false);
+  const [addDynConfPartDialogVisible, setAddDynConfPartDialogVisible] =
+    useState(false);
+  const [joinDynConfPartDialogVisible, setJoinDynConfPartDialogVisible] =
+    useState(false);
+  const [addIntooCallDialogVisible, setAddIntooCallDialogVisible] =
+    useState(false);
+  const [selectedDynamicConferenceId, setSelectedDynamicConferenceId] =
+    useState("");
+  const [dynamicConferenceFromNumber, setDynamicConferenceFromNumber] =
+    useState("");
+  const [selectedStaticConferenceNumber, setSelectedStaticConferenceNumber] =
+    useState("");
+  const [selectedCallIdAddIntoCall, setSelectedCallIdAddIntoCall] =
+    useState("");
 
   const hangup = (callId: string, supervisedTransferInProgress: boolean) => {
     if (supervisedTransferInProgress) {
@@ -64,11 +59,6 @@ function MainContent(props: MainContentProps) {
     } else {
       props.sdkConnector.hangup(callId);
     }
-  };
-
-  const answer = (callId: string) => {
-    const audioCurrent = audioElement.current ?? undefined;
-    props.sdkConnector.answerCall(callId, audioCurrent);
   };
 
   const mute = (callId: string) => {
@@ -97,9 +87,15 @@ function MainContent(props: MainContentProps) {
     supervised: boolean
   ) => {
     if (supervised) {
-      props.sdkConnector.transferCallSupervised(callId, number);
+      props.sdkConnector.transferCallSupervised(
+        callId,
+        props.sdkConnector.profileInfo?.tenantCode + number
+      );
     } else {
-      props.sdkConnector.transferCall(callId, number);
+      props.sdkConnector.transferCall(
+        callId,
+        props.sdkConnector.profileInfo?.tenantCode + number
+      );
     }
   };
 
@@ -107,57 +103,207 @@ function MainContent(props: MainContentProps) {
     props.sdkConnector.completeSupervisedTransfer(callId);
   };
 
-  const cancelSupervisedTransfer = (callId: string) => {
-    props.sdkConnector.cancelSupervisedTransfer(callId);
+  const startCallRecording = (callId: string) => {
+    props.sdkConnector.startCallRecording(callId);
   };
 
-  function checkIfErrorHasMessage(err: unknown) {
-    return (
-      err &&
-      typeof err === "object" &&
-      "message" in err &&
-      typeof err.message === "string"
+  const pauseCallRecording = (callId: string) => {
+    props.sdkConnector.pauseCallRecording(callId);
+  };
+
+  const stopCallRecording = (callId: string) => {
+    props.sdkConnector.stopCallRecording(callId);
+  };
+
+  const isStaticConference = (conference: Conference) => {
+    props.staticConferences.forEach((staticConference) => {
+      if (staticConference.number === conference.number) {
+        return true;
+      }
+    });
+    return false;
+  };
+
+  const callStaticConference = (number: string) => {
+    setSelectedStaticConferenceNumber(number);
+    setAddStatConfPartDialogVisible(true);
+  };
+
+  const onStaticConferenceDialogCallClick = (participants: string[]) => {
+    const participantsWithTenantCode =
+      addTenantCodeToConferenceParticipants(participants);
+
+    props.sdkConnector.startStaticConference(
+      selectedStaticConferenceNumber,
+      Device.SOFTPHONE,
+      participantsWithTenantCode
     );
-  }
+  };
 
-  function isNotConnectedError(value: unknown): value is NotConnectedError {
-    return typeof value === "object" && value !== null && "message" in value;
-  }
+  const onCreateDynamicConference = () => {
+    setAddDynConfPartDialogVisible(true);
+  };
 
-  function isAlreadyDisconnectedError(
-    value: unknown
-  ): value is AlreadyDisconnectedError {
-    return typeof value === "object" && value !== null && "message" in value;
-  }
+  const onDynamicConferenceDialogCallClick = (participants: string[]) => {
+    const participantsWithTenantCode =
+      addTenantCodeToConferenceParticipants(participants);
+    props.sdkConnector.startDynamicConference(
+      "",
+      dynamicConferenceFromNumber,
+      Device.SOFTPHONE,
+      participantsWithTenantCode
+    );
+    setDynamicConferenceFromNumber("");
+  };
 
-  function showErrorToast(message?: string) {
-    const errorToast: ToastMessageOptions = {
-      severity: "error",
-      summary: "Error",
-      detail: message || "Unknown error!",
-      life: 2000,
-    };
+  const onJoinDynamicConference = (conferenceId: string) => {
+    setSelectedDynamicConferenceId(conferenceId);
+    setJoinDynConfPartDialogVisible(true);
+  };
 
-    props.showToastMessage(errorToast);
-  }
+  const onJoinDynamicConferenceDialogCallClick = (participants: string[]) => {
+    const participantsWithTenantCode =
+      addTenantCodeToConferenceParticipants(participants);
+    props.sdkConnector.joinDynamicConference(
+      selectedDynamicConferenceId,
+      dynamicConferenceFromNumber,
+      Device.SOFTPHONE,
+      participantsWithTenantCode
+    );
+    setDynamicConferenceFromNumber("");
+  };
+
+  const getAdditionalDynamicConferenceAction = () => {
+    return (
+      <InputText
+        placeholder="From number"
+        keyfilter="int"
+        value={dynamicConferenceFromNumber}
+        onChange={(e) => setDynamicConferenceFromNumber(e.target.value)}
+      />
+    );
+  };
+
+  const addTenantCodeToConferenceParticipants = (participants: string[]) => {
+    const participantsWithTenantCode: string[] = [];
+    participants.forEach((participant) => {
+      participantsWithTenantCode.push(
+        props.sdkConnector.profileInfo?.tenantCode + participant
+      );
+    });
+    return participantsWithTenantCode;
+  };
+
+  const onAddToCallClick = (participants: string[], calls: string[]) => {
+    const participantsWithTenantCode =
+      addTenantCodeToConferenceParticipants(participants);
+    props.sdkConnector.addIntoCall(
+      selectedCallIdAddIntoCall,
+      calls,
+      participantsWithTenantCode
+    );
+  };
+
+  const kickParticipantFromConference = (
+    conferenceId: string,
+    participantId: string
+  ) => {
+    props.sdkConnector.kickParticipantFromConference(
+      conferenceId,
+      participantId
+    );
+  };
+
+  const muteParticipantInConference = (
+    conferenceId: string,
+    participantId: string,
+    muteAction: MuteAction
+  ) => {
+    props.sdkConnector.muteParticipantInConference(
+      conferenceId,
+      participantId,
+      muteAction
+    );
+  };
+
+  const addToCall = (callId: string) => {
+    setSelectedCallIdAddIntoCall(callId);
+    setAddIntooCallDialogVisible(true);
+  };
+
+  const moveVoicemail = (voicemail: Voicemail) => {
+    props.sdkConnector.moveVoicemail(voicemail);
+  };
+
+  const deleteVoicemail = (voicemail: Voicemail) => {
+    props.sdkConnector.deleteVoicemail(voicemail);
+  };
+
+  const downloadVoicemail = (voicemail: Voicemail) => {
+    props.sdkConnector
+      .downloadVoicemail(voicemail)
+      .then((voicemailDownload: VoicemailDownload) => {
+        downloadBase64File(
+          voicemailDownload.fileBase64Content,
+          voicemailDownload.fileName,
+          "audio/wav"
+        );
+      });
+  };
+
+  const downloadBase64File = (
+    base64: string,
+    fileName: string,
+    mimeType: string
+  ) => {
+    const byteCharacters = atob(base64);
+    const byteNumbers = new Uint8Array(byteCharacters.length);
+
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i);
+    }
+
+    const blob = new Blob([byteNumbers], { type: mimeType });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(link.href);
+  };
 
   return (
-    <div className="content-wrapper">
-      <ConnectionManager
-        onConnect={connect}
-        onDisconnect={disconnect}
-        allowDisconnect={props.allowDisconnect}
+    <div>
+      <AddConferenceParticipantsDialog
+        visible={addStatConfPartDialogVisible}
+        setVisible={setAddStatConfPartDialogVisible}
+        onCallClick={onStaticConferenceDialogCallClick}
       />
-      <Divider />
-      <div className="call-wrapper">
-        <div>
-          <Dialer onCall={call} />
-        </div>
-        <div className="active-calls">
-          <ActiveCall
+      <AddConferenceParticipantsDialog
+        visible={addDynConfPartDialogVisible}
+        setVisible={setAddDynConfPartDialogVisible}
+        onCallClick={onDynamicConferenceDialogCallClick}
+        additionalAction={getAdditionalDynamicConferenceAction()}
+      />
+      <AddConferenceParticipantsDialog
+        visible={joinDynConfPartDialogVisible}
+        setVisible={setJoinDynConfPartDialogVisible}
+        onCallClick={onJoinDynamicConferenceDialogCallClick}
+        additionalAction={getAdditionalDynamicConferenceAction()}
+      />
+      <AddToCallDialog
+        visible={addIntooCallDialogVisible}
+        setVisible={setAddIntooCallDialogVisible}
+        onAddToCallClick={onAddToCallClick}
+      />
+      {props.activeCalls.length > 0 && (
+        <>
+          <ActiveCalls
             activeCalls={props.activeCalls}
+            callRecordingEnabled={props.callRecordingEnabled}
             onHangup={hangup}
-            onAnswer={answer}
+            onAnswer={props.answerCall}
             onMute={mute}
             onUnmute={unmute}
             onHold={hold}
@@ -165,10 +311,44 @@ function MainContent(props: MainContentProps) {
             onSendDtmf={sendDTMF}
             onTransferCall={transferCall}
             onCompleteSupervisedTransfer={completeSupervisedTransfer}
+            onStartCallRecording={startCallRecording}
+            onPauseCallRecording={pauseCallRecording}
+            onStopCallRecording={stopCallRecording}
+            onParticipantKick={kickParticipantFromConference}
+            onParticipantMute={muteParticipantInConference}
+            onAddToCall={addToCall}
           />
-        </div>
-      </div>
-      <audio ref={audioElement} />
+          <Divider />
+        </>
+      )}
+      <TabView>
+        <TabPanel header="Dialer">
+          <Dialer onCall={props.makeCall} />
+        </TabPanel>
+        <TabPanel header="Dynamic conferences">
+          <DynamicConferences
+            conferences={props.dynamicConferences}
+            isStaticConference={isStaticConference}
+            onCreateDynamicConferenceClick={onCreateDynamicConference}
+            onJoinDynamicConferenceClick={onJoinDynamicConference}
+          ></DynamicConferences>
+        </TabPanel>
+        <TabPanel header="Static conferences">
+          <StaticConferences
+            conferences={props.staticConferences}
+            onCallConferenceClick={callStaticConference}
+          ></StaticConferences>
+        </TabPanel>
+        <TabPanel header="Voicemail">
+          <Voicemails
+            newVoicemail={props.voicemailList.new}
+            oldVoicemail={props.voicemailList.old}
+            onDeleteClick={deleteVoicemail}
+            onMoveClick={moveVoicemail}
+            onDownloadClick={downloadVoicemail}
+          ></Voicemails>
+        </TabPanel>
+      </TabView>
     </div>
   );
 }
