@@ -1,10 +1,14 @@
 import { defineStore } from 'pinia';
 import { ref, computed, reactive } from 'vue';
-import { ConnectionState, Call } from 'bicom-sdk';
+import { ConnectionState, Call, BicomSDK, Voicemail, Conference } from 'bicom-sdk';
 
 export const useSipStore = defineStore('sip', () => {
+  const sdk = ref<BicomSDK>(new BicomSDK());
   const connectionState = ref(ConnectionState.DISCONNECTED);
   const activeCalls = reactive<Call[]>([]);
+  const enhancedServices = ref<string[]>(['']);
+  const conferences = ref();
+  const voicemails = ref();
 
   const getConnectionState = computed(() => {
     return connectionState.value;
@@ -41,11 +45,46 @@ export const useSipStore = defineStore('sip', () => {
     });
   }
 
+  const getEnhancedServices = computed(() => {
+    return enhancedServices.value;
+  });
+
+  function setEnhancedServices(services: string[]) {
+    enhancedServices.value = services;
+  }
+
+  const getSdkInstance = computed(() => {
+    return sdk.value;
+  });
+
+  function setVoicemails(vms: Voicemail[]) {
+    voicemails.value = vms;
+  }
+
+  const getVoicemails = computed(() => {
+    return voicemails.value;
+  });
+
+  function setConferences(vms: Conference[]) {
+    conferences.value = vms;
+  }
+
+  const getConferences = computed(() => {
+    return conferences.value;
+  });
+
   return {
     connectionState,
     getConnectionState,
     getActiveCalls,
     updateActiveCallsList,
     updateConnectionState,
+    getEnhancedServices,
+    setEnhancedServices,
+    getSdkInstance,
+    getVoicemails,
+    setVoicemails,
+    setConferences,
+    getConferences,
   };
 });

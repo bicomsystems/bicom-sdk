@@ -1,0 +1,16 @@
+.sidebar-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.sidebar-content-connection {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 15px;
+}
+
+.sidebar-content-connection-title {
+  font-weight: 500;
+}

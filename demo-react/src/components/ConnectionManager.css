@@ -1,15 +1,9 @@
-.input-wrapper {
-    width: 50%;
-    display: flex;
-    flex-direction: row;
-    gap: 15px;
-}
-
 .input-wrapper-column {
-  width: 50%;
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap:15px;
+  width: fit-content;
+  height: fit-content;
 }
   
 .hide-input-icon {
@@ -18,11 +12,15 @@
 
 .actions-wrapper {
   display: flex;
-  gap: 20px;
+  flex:1;
+  justify-content: flex-start;
+}
+
+.connection-manager-title {
+  font-weight: bold;
 }
 
 button {
   font-size: 14px;
-  margin: 10px 5px;
   min-width: 60px;
 }

@@ -1,0 +1,21 @@
+.conference-participants {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  height: 400px;
+  overflow-y: auto;
+  gap: 15px;
+}
+
+.conference-participant {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 15px;
+}
+
+.conference-participant-name {
+  font-weight: 500;
+  flex: 0.8;
+  margin-right: 15px;
+}

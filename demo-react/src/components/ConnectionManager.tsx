@@ -49,50 +49,48 @@ function ConnectionManager(props: ConnectionManagerProps) {
   }, []);
 
   return (
-    <div className="input-wrapper">
-      <div className="input-wrapper-column">
-        <InputText
-          value={host}
-          onChange={(e) => setHost(e.target.value)}
-          type="text"
-          placeholder="Host"
+    <div className="input-wrapper-column">
+      <InputText
+        value={host}
+        onChange={(e) => setHost(e.target.value)}
+        type="text"
+        placeholder="Host"
+      />
+      <InputText
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        type="text"
+        placeholder="Email"
+      />
+      <IconField iconPosition="left">
+        <InputIcon
+          className={`pi ${
+            passwordVisible ? "pi-eye" : "pi-eye-slash"
+          } hide-input-icon`}
+          onClick={() => setPasswordVisible(!passwordVisible)}
         />
         <InputText
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          type="text"
-          placeholder="Email"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          type={passwordVisible ? "text" : "password"}
+          placeholder="Password"
         />
-        <IconField iconPosition="left">
-          <InputIcon
-            className={`pi ${
-              passwordVisible ? "pi-eye" : "pi-eye-slash"
-            } hide-input-icon`}
-            onClick={() => setPasswordVisible(!passwordVisible)}
-          />
-          <InputText
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            type={passwordVisible ? "text" : "password"}
-            placeholder="Password"
-          />
-        </IconField>
-        <div className="actions-wrapper">
-          <Button
-            disabled={!props.allowDisconnect}
-            label="Disconnect"
-            icon="pi pi-times"
-            severity="danger"
-            className="manager-button"
-            onClick={disconnect}
-          />
-          <Button
-            disabled={props.allowDisconnect}
-            label="Connect"
-            icon="pi pi-link"
-            onClick={connect}
-          />
-        </div>
+      </IconField>
+      <div className="actions-wrapper">
+        <Button
+          disabled={!props.allowDisconnect}
+          label="Disconnect"
+          icon="pi pi-times"
+          severity="danger"
+          className="manager-button"
+          onClick={disconnect}
+        />
+        <Button
+          disabled={props.allowDisconnect}
+          label="Connect"
+          icon="pi pi-link"
+          onClick={connect}
+        />
       </div>
     </div>
   );

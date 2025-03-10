@@ -1,0 +1,29 @@
+.voicemail-item {
+  display: flex;
+  flex-direction: row;
+  gap: 5px;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.voicemail-item-header {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  justify-content: center;
+}
+
+.voicemail-item-info {
+  display: flex;
+  flex-direction: row;
+  gap: 5px;
+}
+
+.voicemail-item-actions {
+  display: flex;
+  flex-direction: row;
+  gap: 5px;
+  justify-content: center;
+  height: 36px;
+  margin-left: 15px;
+}

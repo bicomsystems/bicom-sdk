@@ -14,3 +14,8 @@
 .pi-circle-fill.not-connected {
   color: red;
 }
+
+.header-end {
+  display: flex;
+  flex-direction: row;
+}
