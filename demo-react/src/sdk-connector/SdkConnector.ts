@@ -1,21 +1,44 @@
 import {
+  AdditionalOptions,
+  AsyncRequestEvent,
   EnhancedService,
+  MobilePhone,
+  PwpServiceConnectionState,
+  SipServiceConnectionState,
+  ParkingLot,
+  PwpConfig,
+  PwpConfigItem,
+  SipConfig,
   Voicemail,
   VoicemailDownload,
   VoicemailList,
-} from "bicom-sdk";
-import { ConnectionState } from "bicom-sdk";
-import { Conference, StaticConferenceInfo } from "bicom-sdk";
+} from "@bicomsystems/bicom-sdk";
+import { Conference, StaticConferenceInfo } from "@bicomsystems/bicom-sdk";
 import { CallModel } from "../types/CallModel";
-import { Device } from "bicom-sdk";
-import { ProfileInfo } from "bicom-sdk";
-import { MuteAction } from "bicom-sdk";
+import { Device } from "@bicomsystems/bicom-sdk";
+import { ProfileInfo } from "@bicomsystems/bicom-sdk";
+import { ParkedCall } from "@bicomsystems/bicom-sdk";
 
 export interface SdkConnector {
   setListener(listener: SdkConnectorListener): void;
-  connect: (host: string, email: string, password: string) => void;
-  disconnect: () => void;
-  makeCall(number: string, audioElement?: HTMLAudioElement): void;
+  connect: (
+    host: string,
+    email: string,
+    password: string,
+    deviceUid: string
+  ) => void;
+  connectSkipSIP: (
+    host: string,
+    email: string,
+    password: string,
+    deviceUid: string
+  ) => void;
+  disconnect: () => Promise<void>;
+  makeCall(
+    number: string,
+    audioElement?: HTMLAudioElement,
+    addTenantCode?: boolean
+  ): void;
   answerCall(callId: string, audioElement?: HTMLAudioElement): void;
   hangup: (activeCallId: string) => void;
   mute: (activeCallId: string) => void;
@@ -35,40 +58,66 @@ export interface SdkConnector {
     conferenceNumber: string,
     device: Device,
     numbers: string[]
-  ) => Promise<unknown>;
+  ) => Promise<void>;
   startDynamicConference: (
     conferenceNumber: string,
     fromNumber: string,
     device: Device,
     numbers: string[]
-  ) => Promise<unknown>;
+  ) => Promise<void>;
   joinDynamicConference: (
     conferenceId: string,
     fromNumber: string,
     device: Device,
     numbers: string[]
-  ) => Promise<unknown>;
+  ) => Promise<void>;
   kickParticipantFromConference(
     conferenceId: string,
     participantUid: string
-  ): Promise<unknown>;
+  ): Promise<void>;
   muteParticipantInConference(
     conferenceId: string,
-    participantUid: string,
-    muteAction: MuteAction
-  ): Promise<unknown>;
+    participantUid: string
+  ): Promise<void>;
+  unmuteParticipantInConference(
+    conferenceId: string,
+    participantUid: string
+  ): Promise<void>;
   addIntoCall(callId: string, calls: string[], numbers: string[]): void;
   get profileInfo(): ProfileInfo | undefined;
-  moveVoicemail(voiceimail: Voicemail): Promise<unknown>;
-  deleteVoicemail(voiceimail: Voicemail): Promise<unknown>;
+  moveVoicemail(voiceimail: Voicemail): Promise<void>;
+  deleteVoicemail(voiceimail: Voicemail): Promise<void>;
   downloadVoicemail(voiceimail: Voicemail): Promise<VoicemailDownload>;
+  parkCall(callId: string, parkinglot?: string, tenantCode?: string): void;
+  addPhoneNumber(mobilePhone: MobilePhone): Promise<void>;
+  editPhoneNumber(mobilePhone: MobilePhone, position: number): Promise<void>;
+  deletePhoneNumber(mobilePhone: MobilePhone): Promise<void>;
+  makeCallWithCallback(
+    fromNumber: string,
+    destinationNumber: string
+  ): Promise<unknown>;
+  togglePhoneDnd(dndStatus: boolean): Promise<unknown>;
+  isDndEnabledInEnhancedServices(): boolean;
 }
 
 export interface SdkConnectorListener {
-  onConnectionChange: (connectionState: ConnectionState) => void;
+  onPwpServiceConnectionChange: (
+    pwpServiceConnectionState: PwpServiceConnectionState
+  ) => void;
+  onSipServiceConnectionChange: (
+    sipServiceConnectionState: SipServiceConnectionState
+  ) => void;
   onActiveCallsUpdated: (activeCalls: CallModel[]) => void;
   onStaticConferencesUpdated: (conferences: StaticConferenceInfo[]) => void;
   onDynamicConferencesUpdated: (conferences: Conference[]) => void;
   onCallAutoAnswer: (xGlocomId: string) => void;
   onVoicemailListUpdated: (voicemailList: VoicemailList) => void;
+  onParkedCallsListUpdated: (parkedCalls: ParkedCall[]) => void;
+  onMobilePhonesListUpdated: (mobilePhones: MobilePhone[]) => void;
+  onAsyncRequestEvent: (event: AsyncRequestEvent) => void;
+  onParkingLotsUpdated: (pLots: ParkingLot[]) => void;
+  onConfigItemsUpdated: (configItems: PwpConfigItem[]) => void;
+  onAdditionalOptionsUpdated: (additionalOptions: AdditionalOptions) => void;
+  onSipConfigUpdated: (sipConfig: SipConfig) => void;
+  onGlocomSipProxyUpdated: (glocomSipProxy: string) => void;
 }

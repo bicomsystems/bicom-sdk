@@ -1,9 +1,13 @@
 import "./ActiveCalls.css";
-import { Call, CallType, SIPSessionState } from "bicom-sdk";
+import {
+  Call,
+  CallType,
+  ParkingLot,
+  SIPSessionState,
+} from "@bicomsystems/bicom-sdk";
 import { TabPanel, TabView } from "primereact/tabview";
 import { CallModel } from "../../types/CallModel";
-import { ConferenceParticipant } from "bicom-sdk";
-import { MuteAction } from "bicom-sdk";
+import { ConferenceParticipant } from "@bicomsystems/bicom-sdk";
 import ActiveCall from "./ActiveCall";
 import ConferenceParticipants from "../conferences/ConferenceParticipants";
 
@@ -23,12 +27,11 @@ interface ActiveCallsProps {
   onPauseCallRecording: (callId: string) => void;
   onStopCallRecording: (callId: string) => void;
   onParticipantKick: (conferenceId: string, participantId: string) => void;
-  onParticipantMute: (
-    conferenceId: string,
-    participantId: string,
-    muteAction: MuteAction
-  ) => void;
+  onParticipantMute: (conferenceId: string, participantId: string) => void;
+  onParticipantUnmute: (conferenceId: string, participantId: string) => void;
   onAddToCall: (callId: string) => void;
+  onParkCall: (callId: string, parkinglot?: string) => void;
+  parkingLots: ParkingLot[];
 }
 
 function ActiveCalls(props: ActiveCallsProps) {
@@ -71,6 +74,8 @@ function ActiveCalls(props: ActiveCallsProps) {
               onPauseCallRecording={props.onPauseCallRecording}
               onStopCallRecording={props.onStopCallRecording}
               onAddToCall={props.onAddToCall}
+              onParkCall={props.onParkCall}
+              parkingLots={props.parkingLots}
             />
           )}
           {activeCall.call.callType === CallType.CONFERENCE && (
@@ -95,6 +100,8 @@ function ActiveCalls(props: ActiveCallsProps) {
                   onPauseCallRecording={props.onPauseCallRecording}
                   onStopCallRecording={props.onStopCallRecording}
                   onAddToCall={props.onAddToCall}
+                  onParkCall={props.onParkCall}
+                  parkingLots={props.parkingLots}
                 />
               </TabPanel>
               <TabPanel header="Participants">
@@ -104,6 +111,7 @@ function ActiveCalls(props: ActiveCallsProps) {
                   )}
                   onParticipantKick={props.onParticipantKick}
                   onParticipantMute={props.onParticipantMute}
+                  onParticipantUnmute={props.onParticipantUnmute}
                 ></ConferenceParticipants>
               </TabPanel>
             </TabView>

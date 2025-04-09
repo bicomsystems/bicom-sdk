@@ -1,6 +1,6 @@
 import { Button } from "primereact/button";
 import { Divider } from "primereact/divider";
-import { Conference } from "bicom-sdk";
+import { Conference } from "@bicomsystems/bicom-sdk";
 import "./DynamicConferences.css";
 
 interface DynamicConferencesProps {

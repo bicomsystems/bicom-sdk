@@ -9,13 +9,23 @@ import {
 } from "./sdk-connector/SdkConnector";
 import DefaultSdkConnector from "./sdk-connector/DefaultSdkConnector";
 import {
-  AlreadyDisconnectedError,
-  ConnectionState,
+  AdditionalOptions,
+  AsyncRequestEvent,
+  AsyncRequestState,
   EnhancedService,
+  MobilePhone,
   NotConnectedError,
+  ParkedCall,
+  PwpConnectionState,
+  PwpServiceConnectionState,
+  SipConnectionState,
+  SipServiceConnectionState,
+  ParkingLot,
+  PwpConfigItem,
+  SipConfig,
   VoicemailList,
-} from "bicom-sdk";
-import { Conference, StaticConferenceInfo } from "bicom-sdk";
+} from "@bicomsystems/bicom-sdk";
+import { Conference, StaticConferenceInfo } from "@bicomsystems/bicom-sdk";
 import { Sidebar } from "primereact/sidebar";
 import SidebarContent from "./components/SidebarContent";
 import { CallModel } from "./types/CallModel";
@@ -26,29 +36,62 @@ function App() {
   const toast = useRef<Toast>(null);
   const audioElement = useRef<HTMLAudioElement>(null);
 
-  var [sideBarVisible, setSideBarVisible] = useState(false);
-  var [sipConnected, setSipConnected] = useState(false);
-  var [activeCalls, setActiveCalls] = useState<CallModel[]>([]);
-  var [allowDisconnect, setAllowDisconnect] = useState(false);
-  var [dynamicConferences, setDynamicConferences] = useState<Conference[]>([]);
-  var [staticConferences, setStaticConferences] = useState<
+  const [sideBarVisible, setSideBarVisible] = useState(false);
+  const [sipConnectionState, setSipConnectionState] = useState(
+    SipConnectionState.DISCONNECTED
+  );
+  const [pwpConnectionState, setPwpConnectionState] = useState(
+    PwpConnectionState.DISCONNECTED
+  );
+  const [activeCalls, setActiveCalls] = useState<CallModel[]>([]);
+  const [parkedCalls, setParkedCalls] = useState<ParkedCall[]>([]);
+  const [mobilePhones, setMobilePhones] = useState<MobilePhone[]>([]);
+  const [allowDisconnect, setAllowDisconnect] = useState(false);
+  const [dynamicConferences, setDynamicConferences] = useState<Conference[]>(
+    []
+  );
+  const [staticConferences, setStaticConferences] = useState<
     StaticConferenceInfo[]
   >([]);
-  var [callRecordingEnabled, setCallRecordingEnabled] = useState(
+  const [callRecordingEnabled, setCallRecordingEnabled] = useState(
     sdkConnector.isServiceEnabled(EnhancedService.START_CALL_RECORDING)
   );
-  var [voicemailList, setVoicemailList] = useState<VoicemailList>({
+  const [voicemailList, setVoicemailList] = useState<VoicemailList>({
     new: [],
     old: [],
   });
+  const [phoneDndChecked, setPhoneDndChecked] = useState(false);
 
   const showToastMessage = (message: ToastMessageOptions) => {
     toast.current?.show(message);
   };
 
-  const connect = (host: string, email: string, password: string) => {
+  const connect = (
+    host: string,
+    email: string,
+    password: string,
+    deviceUid: string
+  ) => {
     try {
-      sdkConnector.connect(host, email, password);
+      sdkConnector.connect(host, email, password, deviceUid);
+    } catch (err: unknown) {
+      if (isNotConnectedError(err)) {
+        const error: NotConnectedError = err;
+        if (checkIfErrorHasMessage(error)) {
+          showErrorToast(error.message);
+        }
+      }
+    }
+  };
+
+  const connectSkipSIP = (
+    host: string,
+    email: string,
+    password: string,
+    deviceUid: string
+  ) => {
+    try {
+      sdkConnector.connectSkipSIP(host, email, password, deviceUid);
     } catch (err: unknown) {
       if (isNotConnectedError(err)) {
         const error: NotConnectedError = err;
@@ -60,25 +103,44 @@ function App() {
   };
 
   const disconnect = () => {
+    sdkConnector.disconnect().catch((err) => {
+      showErrorToast(err.message);
+    });
+  };
+
+  const togglePhoneDnd = (dndStatus: boolean) => {
+    setPhoneDndChecked(dndStatus);
+    sdkConnector
+      .togglePhoneDnd(dndStatus)
+      .then(() => {})
+      .catch((err) => {
+        setPhoneDndChecked(!dndStatus);
+        showErrorToast(err.message);
+      });
+  };
+
+  const makeCall = (number: string, callbackNumber?: string) => {
+    const audioCurrent = audioElement.current ?? undefined;
     try {
-      sdkConnector.disconnect();
+      if (callbackNumber) {
+        sdkConnector.makeCallWithCallback(callbackNumber, number);
+        return;
+      }
+      sdkConnector.makeCall(number, audioCurrent);
     } catch (err: unknown) {
-      if (isAlreadyDisconnectedError(err)) {
-        const error: AlreadyDisconnectedError = err;
-        showErrorToast(error.message);
-      } else {
-        showErrorToast();
+      if (isNotConnectedError(err)) {
+        const error: NotConnectedError = err;
+        if (checkIfErrorHasMessage(error)) {
+          showErrorToast(error.message);
+        }
       }
     }
   };
 
-  const makeCall = (number: string) => {
+  const takeCall = (number: string) => {
     const audioCurrent = audioElement.current ?? undefined;
     try {
-      sdkConnector.makeCall(
-        sdkConnector.profileInfo?.tenantCode + number,
-        audioCurrent
-      );
+      sdkConnector.makeCall(number, audioCurrent, false);
     } catch (err: unknown) {
       if (isNotConnectedError(err)) {
         const error: NotConnectedError = err;
@@ -90,8 +152,18 @@ function App() {
   };
 
   const answerCall = (callId: string) => {
-    const audioCurrent = audioElement.current ?? undefined;
-    sdkConnector.answerCall(callId, audioCurrent);
+    try {
+      const audioCurrent = audioElement.current ?? undefined;
+      sdkConnector.answerCall(callId, audioCurrent);
+    } catch (err: unknown) {
+      if (isNotConnectedError(err)) {
+        const error: NotConnectedError = err;
+        if (checkIfErrorHasMessage(error)) {
+          showErrorToast(error.message);
+        }
+        return;
+      }
+    }
   };
 
   const showErrorToast = (message?: string) => {
@@ -109,12 +181,6 @@ function App() {
     return typeof value === "object" && value !== null && "message" in value;
   };
 
-  const isAlreadyDisconnectedError = (
-    value: unknown
-  ): value is AlreadyDisconnectedError => {
-    return typeof value === "object" && value !== null && "message" in value;
-  };
-
   const checkIfErrorHasMessage = (err: unknown) => {
     return (
       err &&
@@ -124,10 +190,22 @@ function App() {
     );
   };
 
+  const getProfileInfo = () => {
+    return sdkConnector.profileInfo;
+  };
+  const [parkingLots, setParkingLots] = useState<ParkingLot[]>([]);
+  const [configItems, setConfigItems] = useState<PwpConfigItem[]>([]);
+  const [additionalOptions, setAdditionalOptions] =
+    useState<AdditionalOptions>();
+  const [sipConfig, setSipConfig] = useState<SipConfig>();
+  const [glocomSipProxy, setGlocomSipProxy] = useState("");
+
   class Listener implements SdkConnectorListener {
-    onConnectionChange(connectionState: ConnectionState) {
-      switch (connectionState) {
-        case ConnectionState.CONNECTED:
+    onPwpServiceConnectionChange(
+      pwpServiceConnectionState: PwpServiceConnectionState
+    ) {
+      switch (pwpServiceConnectionState.state) {
+        case PwpConnectionState.CONNECTED:
           toast.current?.show({
             severity: "info",
             summary: "Info",
@@ -138,23 +216,8 @@ function App() {
             sdkConnector.isServiceEnabled(EnhancedService.START_CALL_RECORDING)
           );
           break;
-        case ConnectionState.DISCONNECTED:
-          toast.current?.show({
-            severity: "info",
-            summary: "Info",
-            detail: "Connection closed.",
-            life: 2000,
-          });
-          break;
-        case ConnectionState.SIP_DISCONNECTED:
-          toast.current?.show({
-            severity: "info",
-            summary: "Info",
-            detail: "SIP connection closed.",
-            life: 2000,
-          });
-          break;
-        case ConnectionState.CONNECTING:
+
+        case PwpConnectionState.CONNECTING:
           toast.current?.show({
             severity: "info",
             summary: "Info",
@@ -162,20 +225,63 @@ function App() {
             life: 2000,
           });
           break;
-        case ConnectionState.AUTHORIZING_PW_PROXY_FAILED:
+
+        case PwpConnectionState.DISCONNECTED: {
+          let detail = "Connection closed ";
+          if (pwpServiceConnectionState.errorCode) {
+            detail =
+              detail + "with error code " + pwpServiceConnectionState.errorCode;
+            if (pwpServiceConnectionState.message) {
+              detail = detail + " message " + pwpServiceConnectionState.message;
+            }
+          }
           toast.current?.show({
-            severity: "error",
-            summary: "Error",
-            detail: "Authorization failed.",
+            severity: "info",
+            summary: "Info",
+            detail: detail,
+            life: 2000,
+          });
+          break;
+        }
+      }
+
+      setPwpConnectionState(pwpServiceConnectionState.state);
+      setAllowDisconnect(
+        pwpServiceConnectionState.state === PwpConnectionState.CONNECTED
+      );
+    }
+
+    onSipServiceConnectionChange(
+      sipServiceConnectionState: SipServiceConnectionState
+    ) {
+      switch (sipServiceConnectionState.state) {
+        case SipConnectionState.CONNECTED:
+          toast.current?.show({
+            severity: "info",
+            summary: "Info",
+            detail: "SIP connection established.",
+            life: 2000,
+          });
+          break;
+        case SipConnectionState.CONNECTING:
+          toast.current?.show({
+            severity: "info",
+            summary: "Info",
+            detail: "Connecting SIP",
+            life: 2000,
+          });
+          break;
+        case SipConnectionState.DISCONNECTED:
+          toast.current?.show({
+            severity: "info",
+            summary: "Info",
+            detail: "SIP Disconnected",
             life: 2000,
           });
           break;
       }
-      setSipConnected(connectionState === ConnectionState.CONNECTED);
-      setAllowDisconnect(
-        connectionState !== ConnectionState.DISCONNECTED &&
-          connectionState !== ConnectionState.AUTHORIZING_PW_PROXY_FAILED
-      );
+
+      setSipConnectionState(sipServiceConnectionState.state);
     }
 
     onActiveCallsUpdated(activeCalls: CallModel[]) {
@@ -200,6 +306,43 @@ function App() {
     onVoicemailListUpdated(voicemailList: VoicemailList) {
       setVoicemailList(voicemailList);
     }
+
+    onParkedCallsListUpdated(parkedCalls: ParkedCall[]) {
+      setParkedCalls(parkedCalls);
+    }
+
+    onMobilePhonesListUpdated(mobilePhones: MobilePhone[]) {
+      setMobilePhones(mobilePhones);
+    }
+
+    onAsyncRequestEvent(event: AsyncRequestEvent) {
+      if (
+        event.actionName === "CallbackAction" &&
+        event.state === AsyncRequestState.FAILED
+      ) {
+        showErrorToast("Callback failed " + event.stateText);
+      }
+    }
+
+    onParkingLotsUpdated(pLots: ParkingLot[]) {
+      setParkingLots(pLots);
+    }
+
+    onConfigItemsUpdated(configItems: PwpConfigItem[]) {
+      setConfigItems(configItems);
+    }
+
+    onAdditionalOptionsUpdated(additionalOptions: AdditionalOptions) {
+      setAdditionalOptions(additionalOptions);
+    }
+
+    onSipConfigUpdated(sipConfig: SipConfig) {
+      setSipConfig(sipConfig);
+    }
+
+    onGlocomSipProxyUpdated(glocomSipProxy: string) {
+      setGlocomSipProxy(glocomSipProxy);
+    }
   }
 
   sdkConnector.setListener(new Listener());
@@ -207,7 +350,9 @@ function App() {
   return (
     <div id="app">
       <Header
-        sipConnected={sipConnected}
+        sipConnectionState={sipConnectionState}
+        pwpConnectionState={pwpConnectionState}
+        getProfileInfo={getProfileInfo}
         onSettingsIconClick={() => {
           setSideBarVisible(!sideBarVisible);
         }}
@@ -220,8 +365,12 @@ function App() {
       >
         <SidebarContent
           connect={connect}
+          connectSkipSIP={connectSkipSIP}
           disconnect={disconnect}
           allowDisconnect={allowDisconnect}
+          togglePhoneDnd={togglePhoneDnd}
+          isDndEnabledInEnhancedServices={sdkConnector.isDndEnabledInEnhancedServices()}
+          phoneDndChecked={phoneDndChecked}
         />
       </Sidebar>
       <div className="content">
@@ -235,6 +384,17 @@ function App() {
           showToastMessage={showToastMessage}
           makeCall={makeCall}
           answerCall={answerCall}
+          parkedCalls={parkedCalls}
+          takeCall={takeCall}
+          mobilePhones={mobilePhones}
+          isNotConnectedError={isNotConnectedError}
+          showErrorToast={showErrorToast}
+          checkIfErrorHasMessage={checkIfErrorHasMessage}
+          parkingLots={parkingLots}
+          configItems={configItems}
+          sipConfig={sipConfig}
+          additionalOptions={additionalOptions}
+          glocomSipProxy={glocomSipProxy}
         />
       </div>
       <Toast position="bottom-right" ref={toast} />

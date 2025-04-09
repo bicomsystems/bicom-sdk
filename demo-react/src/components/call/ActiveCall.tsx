@@ -1,9 +1,10 @@
-import { Call, CallRecordingState } from "bicom-sdk";
+import { Call, CallRecordingState, ParkingLot } from "@bicomsystems/bicom-sdk";
 import { Button } from "primereact/button";
 import { Message } from "primereact/message";
 import DTMFHandler from "./DTMFHandler";
 import TransferCallHandler from "./TransferCallHandler";
 import "./ActiveCall.css";
+import ParkCallHandler from "./ParkCallHandler";
 
 interface ActiveCallProps {
   activeCall: Call;
@@ -22,6 +23,8 @@ interface ActiveCallProps {
   onPauseCallRecording: (callId: string) => void;
   onStopCallRecording: (callId: string) => void;
   onAddToCall: (callId: string) => void;
+  onParkCall: (callId: string, parkinglot?: string) => void;
+  parkingLots: ParkingLot[];
 }
 
 function ActiveCall(props: ActiveCallProps) {
@@ -196,6 +199,12 @@ function ActiveCall(props: ActiveCallProps) {
             icon="pi pi-plus"
             className="call-action-button"
             onClick={() => props.onAddToCall(props.activeCall.id)}
+          />
+          <ParkCallHandler
+            parkCall={(slot) => {
+              props.onParkCall(props.activeCall.id, slot);
+            }}
+            parkingLots={props.parkingLots}
           />
           <div className="secondary-call-functions-container">
             <DTMFHandler

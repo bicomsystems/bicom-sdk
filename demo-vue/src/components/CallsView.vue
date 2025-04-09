@@ -12,27 +12,28 @@
     @transfer-supervised="transferCallSupervised"
     @transfer-supervised-cancel="transferSupervisedCancel"
     @transfer-supervised-complete="transferSupervisedComplete"
+    @park-call="parkCall"
     @start-recording="startRecording"
     @pause-recording="pauseRecording"
     @stop-recording="stopRecording"
     @conference-call="createConferenceCall"
+    @take-call="takeCall"
   />
   <audio ref="audioElement" />
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useSipStore } from '../stores/connection';
-import { NotConnectedError, Device } from 'bicom-sdk';
+import { useSdkStore } from '../stores/connection';
+import { NotConnectedError, Device } from '@bicomsystems/bicom-sdk';
 import { checkIfErrorHasMessage, checkIsValidError } from '../helpers/ErrorMessageHelpers';
 import { showErrorToast } from '../helpers/ErrorMessageHelpers';
 import CallTabs from './CallTabs.vue';
 import { useToast } from 'primevue';
 
-const store = useSipStore();
+const store = useSdkStore();
 const sdk = computed(() => store.getSdkInstance);
 const toast = useToast();
-
 const audioElement = ref<HTMLAudioElement>();
 
 function call(number: string) {
@@ -56,6 +57,20 @@ function sendDTMF(params: { callId: string; digit: string }) {
     return;
   }
   sdk.value.sendDTMF(params.callId, params.digit);
+}
+
+function parkCall(parkCallData: { id: string; slot?: string }) {
+  if (!sdk.value) {
+    return;
+  }
+  sdk.value.parkCall(parkCallData.id, parkCallData.slot, sdk.value.profileInfo.tenantCode);
+}
+
+function takeCall(takeCallData: { slot: string }) {
+  if (!sdk.value) {
+    return;
+  }
+  call(takeCallData.slot);
 }
 
 function transferCall(transferData: { id: string; number: string }) {
@@ -154,7 +169,9 @@ function createConferenceCall(data: { extensions: string[]; fromNumber: string }
     return;
   }
 
-  sdk.value.startDynamicConference('', data.fromNumber, Device.SOFTPHONE, data.extensions);
+  sdk.value.startDynamicConference('', data.fromNumber, Device.SOFTPHONE, data.extensions).catch((err) => {
+    showErrorToast(toast, err.message);
+  });
 }
 </script>
 

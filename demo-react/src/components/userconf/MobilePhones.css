@@ -1,0 +1,17 @@
+.mobile-phones {
+  display: flex;
+  flex-direction: column;
+}
+
+.add-phone-number-button {
+  width:fit-content;
+  height: 50px;
+}
+
+.add-phone-number-wrapper {
+  display: flex;
+  width: 100%;
+  direction: row;
+  justify-content: flex-end;
+}
+

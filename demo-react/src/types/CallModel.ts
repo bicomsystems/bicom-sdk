@@ -1,5 +1,5 @@
-import { Call } from "bicom-sdk";
-import { Conference } from "../../../sdk/src/types/Conference";
+import { Call } from "@bicomsystems/bicom-sdk";
+import { Conference } from "@bicomsystems/bicom-sdk";
 
 export type CallModel = {
   call: Call;

@@ -1,25 +1,60 @@
 import { defineStore } from 'pinia';
-import { ref, computed, reactive } from 'vue';
-import { ConnectionState, Call, BicomSDK, Voicemail, Conference } from 'bicom-sdk';
+import { ref, computed, reactive, Ref } from 'vue';
+import {
+  Call,
+  BicomSDK,
+  Voicemail,
+  Conference,
+  ParkedCall,
+  MobilePhone,
+  SipConnectionState,
+  PwpConnectionState,
+  SipServiceConnectionState,
+  PwpServiceConnectionState,
+  ParkingLot,
+  PwpConfigItem,
+  SipConfig,
+  AdditionalOptions,
+} from '@bicomsystems/bicom-sdk';
 
-export const useSipStore = defineStore('sip', () => {
+export const useSdkStore = defineStore('sdk', () => {
   const sdk = ref<BicomSDK>(new BicomSDK());
-  const connectionState = ref(ConnectionState.DISCONNECTED);
+  const sipConnectionState: Ref<SipServiceConnectionState, SipServiceConnectionState> = ref({
+    state: SipConnectionState.DISCONNECTED,
+  });
+  const pwpConnectionState: Ref<PwpServiceConnectionState, PwpServiceConnectionState> = ref({
+    state: PwpConnectionState.DISCONNECTED,
+  });
   const activeCalls = reactive<Call[]>([]);
   const enhancedServices = ref<string[]>(['']);
   const conferences = ref();
   const voicemails = ref();
+  const parkedCalls = ref();
+  const mobilePhones = ref();
+  const parkingLots = ref();
+  const configItems = ref();
+  const sipConfig = ref();
+  const additionalOptions = ref();
+  const glocomSipProxy = ref();
 
-  const getConnectionState = computed(() => {
-    return connectionState.value;
+  const getSipConnectionState = computed(() => {
+    return sipConnectionState.value;
+  });
+
+  const getPwpConnectionState = computed(() => {
+    return pwpConnectionState.value;
   });
 
   const getActiveCalls = computed(() => {
     return activeCalls;
   });
 
-  function updateConnectionState(newState: ConnectionState) {
-    connectionState.value = newState;
+  function updateSipConnectionState(newState: SipServiceConnectionState) {
+    sipConnectionState.value = newState;
+  }
+
+  function updatePwpConnectionState(newState: PwpServiceConnectionState) {
+    pwpConnectionState.value = newState;
   }
 
   function updateActiveCallsList(calls: Call[]) {
@@ -73,12 +108,71 @@ export const useSipStore = defineStore('sip', () => {
     return conferences.value;
   });
 
+  function setParkedCalls(pCalls: ParkedCall[]) {
+    parkedCalls.value = [...pCalls];
+  }
+
+  const getParkedCalls = computed(() => {
+    return parkedCalls.value;
+  });
+
+  function setMobilePhones(phones: MobilePhone[]) {
+    mobilePhones.value = phones;
+  }
+
+  const getMobilePhones = computed(() => {
+    return mobilePhones.value;
+  });
+
+  function setParkingLots(pLots: ParkingLot[]) {
+    parkingLots.value = pLots;
+  }
+
+  const getParkingLots = computed(() => {
+    return parkingLots.value;
+  });
+
+  function setConfigItems(configs: PwpConfigItem[]) {
+    configItems.value = configs;
+  }
+
+  const getConfigItems = computed(() => {
+    return configItems.value;
+  });
+
+  function setSipConfig(config: SipConfig) {
+    sipConfig.value = config;
+  }
+
+  const getSipConfig = computed(() => {
+    return sipConfig.value;
+  });
+
+  function setAdditionalOptions(options: AdditionalOptions) {
+    additionalOptions.value = options;
+  }
+
+  const getAdditionalOptions = computed(() => {
+    return additionalOptions.value;
+  });
+
+  function setGlocomSipProxy(sipProxy: string) {
+    glocomSipProxy.value = sipProxy;
+  }
+
+  const getGlocomSipProxy = computed(() => {
+    return glocomSipProxy.value;
+  });
+
   return {
-    connectionState,
-    getConnectionState,
+    sipConnectionState,
+    getSipConnectionState,
+    pwpConnectionState,
+    getPwpConnectionState,
     getActiveCalls,
     updateActiveCallsList,
-    updateConnectionState,
+    updateSipConnectionState,
+    updatePwpConnectionState,
     getEnhancedServices,
     setEnhancedServices,
     getSdkInstance,
@@ -86,5 +180,19 @@ export const useSipStore = defineStore('sip', () => {
     setVoicemails,
     setConferences,
     getConferences,
+    setParkedCalls,
+    getParkedCalls,
+    setMobilePhones,
+    getMobilePhones,
+    setParkingLots,
+    getParkingLots,
+    setConfigItems,
+    getConfigItems,
+    setSipConfig,
+    getSipConfig,
+    setAdditionalOptions,
+    getAdditionalOptions,
+    setGlocomSipProxy,
+    getGlocomSipProxy,
   };
 });

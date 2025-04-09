@@ -34,7 +34,7 @@ import TabPanel from 'primevue/tabpanel';
 import TabPanels from 'primevue/tabpanels';
 import Tabs from 'primevue/tabs';
 import { computed, ref } from 'vue';
-import { useSipStore } from '../../stores/connection';
+import { useSdkStore } from '../../stores/connection';
 import VoicemailDetails from './VoicemailDetails.vue';
 
 enum PageTabs {
@@ -42,7 +42,7 @@ enum PageTabs {
   OLD,
 }
 
-const store = useSipStore();
+const store = useSdkStore();
 const selectedTab = ref(PageTabs.NEW);
 
 const voicemails = computed(() => {

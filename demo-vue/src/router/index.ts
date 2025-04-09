@@ -1,8 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import Login from '../components/Login.vue';
 import CallsView from '../components/CallsView.vue';
-import { useSipStore } from '../stores/connection';
-import { ConnectionState } from 'bicom-sdk';
+import { useSdkStore } from '../stores/connection';
+import { PwpConnectionState } from '@bicomsystems/bicom-sdk';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -21,8 +21,8 @@ const router = createRouter({
 });
 
 router.beforeEach((to) => {
-  const store = useSipStore();
-  if (to.name !== 'Login' && store.getConnectionState !== ConnectionState.CONNECTED) {
+  const store = useSdkStore();
+  if (to.name !== 'Login' && store.pwpConnectionState.state !== PwpConnectionState.CONNECTED) {
     return { name: 'Login' };
   }
 });

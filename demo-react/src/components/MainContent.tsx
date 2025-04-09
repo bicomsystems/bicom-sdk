@@ -5,23 +5,32 @@ import { SdkConnector } from "../sdk-connector/SdkConnector";
 import { ToastMessageOptions } from "primereact/toast";
 import { TabPanel, TabView } from "primereact/tabview";
 import {
+  AdditionalOptions,
   Conference,
+  MobilePhone,
+  NotConnectedError,
+  ParkedCall,
+  ParkingLot,
+  PwpConfigItem,
+  SipConfig,
   StaticConferenceInfo,
   Voicemail,
   VoicemailDownload,
   VoicemailList,
-} from "bicom-sdk";
+} from "@bicomsystems/bicom-sdk";
 import StaticConferences from "./conferences/StaticConferences";
 import DynamicConferences from "./conferences/DynamicConferences";
 import { CallModel } from "../types/CallModel";
-import { Device } from "bicom-sdk";
+import { Device } from "@bicomsystems/bicom-sdk";
 import { useState } from "react";
 import AddConferenceParticipantsDialog from "./dialog/AddConferenceParticipantsDialog";
 import { InputText } from "primereact/inputtext";
-import { MuteAction } from "bicom-sdk";
 import AddToCallDialog from "./dialog/AddToCallDialog";
 import ActiveCalls from "./call/ActiveCalls";
 import Voicemails from "./voicemail/Voicemails";
+import ParkedCalls from "./call/ParkedCalls";
+import MobilePhones from "./userconf/MobilePhones";
+import PwpConfig from "./pwpconfig/PwpConfig";
 
 interface MainContentProps {
   sdkConnector: SdkConnector;
@@ -29,10 +38,21 @@ interface MainContentProps {
   staticConferences: StaticConferenceInfo[];
   dynamicConferences: Conference[];
   voicemailList: VoicemailList;
+  parkedCalls: ParkedCall[];
+  mobilePhones: MobilePhone[];
   callRecordingEnabled: boolean;
   showToastMessage: (message: ToastMessageOptions) => void;
-  makeCall: (number: string) => void;
+  makeCall: (number: string, callbackNumber?: string) => void;
   answerCall: (callId: string) => void;
+  takeCall: (number: string) => void;
+  isNotConnectedError: (value: unknown) => value is NotConnectedError;
+  showErrorToast: (message?: string) => void;
+  checkIfErrorHasMessage: (err: unknown) => unknown;
+  parkingLots: ParkingLot[];
+  configItems: PwpConfigItem[];
+  sipConfig?: SipConfig;
+  additionalOptions?: AdditionalOptions;
+  glocomSipProxy: string;
 }
 
 function MainContent(props: MainContentProps) {
@@ -53,32 +73,74 @@ function MainContent(props: MainContentProps) {
   const [selectedCallIdAddIntoCall, setSelectedCallIdAddIntoCall] =
     useState("");
 
+  const handleNotConnectedError = (error: NotConnectedError) => {
+    if (props.checkIfErrorHasMessage(error)) {
+      props.showErrorToast(error.message);
+    }
+  };
+
   const hangup = (callId: string, supervisedTransferInProgress: boolean) => {
-    if (supervisedTransferInProgress) {
-      props.sdkConnector.cancelSupervisedTransfer(callId);
-    } else {
-      props.sdkConnector.hangup(callId);
+    try {
+      if (supervisedTransferInProgress) {
+        props.sdkConnector.cancelSupervisedTransfer(callId);
+      } else {
+        props.sdkConnector.hangup(callId);
+      }
+    } catch (err: unknown) {
+      if (props.isNotConnectedError(err)) {
+        handleNotConnectedError(err);
+      }
     }
   };
 
   const mute = (callId: string) => {
-    props.sdkConnector.mute(callId);
+    try {
+      props.sdkConnector.mute(callId);
+    } catch (err: unknown) {
+      if (props.isNotConnectedError(err)) {
+        handleNotConnectedError(err);
+      }
+    }
   };
 
   const unmute = (callId: string) => {
-    props.sdkConnector.unmute(callId);
+    try {
+      props.sdkConnector.unmute(callId);
+    } catch (err: unknown) {
+      if (props.isNotConnectedError(err)) {
+        handleNotConnectedError(err);
+      }
+    }
   };
 
   const hold = (callId: string) => {
-    props.sdkConnector.hold(callId);
+    try {
+      props.sdkConnector.hold(callId);
+    } catch (err: unknown) {
+      if (props.isNotConnectedError(err)) {
+        handleNotConnectedError(err);
+      }
+    }
   };
 
   const unhold = (callId: string) => {
-    props.sdkConnector.unhold(callId);
+    try {
+      props.sdkConnector.unhold(callId);
+    } catch (err: unknown) {
+      if (props.isNotConnectedError(err)) {
+        handleNotConnectedError(err);
+      }
+    }
   };
 
   const sendDTMF = (callId: string, digit: string) => {
-    props.sdkConnector.sendDTMF(callId, digit);
+    try {
+      props.sdkConnector.sendDTMF(callId, digit);
+    } catch (err: unknown) {
+      if (props.isNotConnectedError(err)) {
+        handleNotConnectedError(err);
+      }
+    }
   };
 
   const transferCall = (
@@ -86,33 +148,57 @@ function MainContent(props: MainContentProps) {
     number: string,
     supervised: boolean
   ) => {
-    if (supervised) {
-      props.sdkConnector.transferCallSupervised(
-        callId,
-        props.sdkConnector.profileInfo?.tenantCode + number
-      );
-    } else {
-      props.sdkConnector.transferCall(
-        callId,
-        props.sdkConnector.profileInfo?.tenantCode + number
-      );
+    try {
+      if (supervised) {
+        props.sdkConnector.transferCallSupervised(callId, number);
+      } else {
+        props.sdkConnector.transferCall(callId, number);
+      }
+    } catch (err: unknown) {
+      if (props.isNotConnectedError(err)) {
+        handleNotConnectedError(err);
+      }
     }
   };
 
   const completeSupervisedTransfer = (callId: string) => {
-    props.sdkConnector.completeSupervisedTransfer(callId);
+    try {
+      props.sdkConnector.completeSupervisedTransfer(callId);
+    } catch (err: unknown) {
+      if (props.isNotConnectedError(err)) {
+        handleNotConnectedError(err);
+      }
+    }
   };
 
   const startCallRecording = (callId: string) => {
-    props.sdkConnector.startCallRecording(callId);
+    try {
+      props.sdkConnector.startCallRecording(callId);
+    } catch (err: unknown) {
+      if (props.isNotConnectedError(err)) {
+        handleNotConnectedError(err);
+      }
+    }
   };
 
   const pauseCallRecording = (callId: string) => {
-    props.sdkConnector.pauseCallRecording(callId);
+    try {
+      props.sdkConnector.pauseCallRecording(callId);
+    } catch (err: unknown) {
+      if (props.isNotConnectedError(err)) {
+        handleNotConnectedError(err);
+      }
+    }
   };
 
   const stopCallRecording = (callId: string) => {
-    props.sdkConnector.stopCallRecording(callId);
+    try {
+      props.sdkConnector.stopCallRecording(callId);
+    } catch (err: unknown) {
+      if (props.isNotConnectedError(err)) {
+        handleNotConnectedError(err);
+      }
+    }
   };
 
   const isStaticConference = (conference: Conference) => {
@@ -130,14 +216,17 @@ function MainContent(props: MainContentProps) {
   };
 
   const onStaticConferenceDialogCallClick = (participants: string[]) => {
-    const participantsWithTenantCode =
-      addTenantCodeToConferenceParticipants(participants);
-
-    props.sdkConnector.startStaticConference(
-      selectedStaticConferenceNumber,
-      Device.SOFTPHONE,
-      participantsWithTenantCode
-    );
+    props.sdkConnector
+      .startStaticConference(
+        selectedStaticConferenceNumber,
+        Device.SOFTPHONE,
+        participants
+      )
+      .catch((err) => {
+        if (props.isNotConnectedError(err)) {
+          handleNotConnectedError(err);
+        }
+      });
   };
 
   const onCreateDynamicConference = () => {
@@ -145,15 +234,19 @@ function MainContent(props: MainContentProps) {
   };
 
   const onDynamicConferenceDialogCallClick = (participants: string[]) => {
-    const participantsWithTenantCode =
-      addTenantCodeToConferenceParticipants(participants);
-    props.sdkConnector.startDynamicConference(
-      "",
-      dynamicConferenceFromNumber,
-      Device.SOFTPHONE,
-      participantsWithTenantCode
-    );
-    setDynamicConferenceFromNumber("");
+    props.sdkConnector
+      .startDynamicConference(
+        "",
+        dynamicConferenceFromNumber,
+        Device.SOFTPHONE,
+        participants
+      )
+      .then(() => {
+        setDynamicConferenceFromNumber("");
+      })
+      .catch((err) => {
+        props.showErrorToast(err.message);
+      });
   };
 
   const onJoinDynamicConference = (conferenceId: string) => {
@@ -162,15 +255,19 @@ function MainContent(props: MainContentProps) {
   };
 
   const onJoinDynamicConferenceDialogCallClick = (participants: string[]) => {
-    const participantsWithTenantCode =
-      addTenantCodeToConferenceParticipants(participants);
-    props.sdkConnector.joinDynamicConference(
-      selectedDynamicConferenceId,
-      dynamicConferenceFromNumber,
-      Device.SOFTPHONE,
-      participantsWithTenantCode
-    );
-    setDynamicConferenceFromNumber("");
+    props.sdkConnector
+      .joinDynamicConference(
+        selectedDynamicConferenceId,
+        dynamicConferenceFromNumber,
+        Device.SOFTPHONE,
+        participants
+      )
+      .then(() => {
+        setDynamicConferenceFromNumber("");
+      })
+      .catch((err) => {
+        props.showErrorToast(err.message);
+      });
   };
 
   const getAdditionalDynamicConferenceAction = () => {
@@ -184,46 +281,51 @@ function MainContent(props: MainContentProps) {
     );
   };
 
-  const addTenantCodeToConferenceParticipants = (participants: string[]) => {
-    const participantsWithTenantCode: string[] = [];
-    participants.forEach((participant) => {
-      participantsWithTenantCode.push(
-        props.sdkConnector.profileInfo?.tenantCode + participant
-      );
-    });
-    return participantsWithTenantCode;
-  };
-
   const onAddToCallClick = (participants: string[], calls: string[]) => {
-    const participantsWithTenantCode =
-      addTenantCodeToConferenceParticipants(participants);
-    props.sdkConnector.addIntoCall(
-      selectedCallIdAddIntoCall,
-      calls,
-      participantsWithTenantCode
-    );
+    try {
+      props.sdkConnector.addIntoCall(
+        selectedCallIdAddIntoCall,
+        calls,
+        participants
+      );
+    } catch (err: unknown) {
+      if (props.isNotConnectedError(err)) {
+        handleNotConnectedError(err);
+      }
+    }
   };
 
   const kickParticipantFromConference = (
     conferenceId: string,
     participantId: string
   ) => {
-    props.sdkConnector.kickParticipantFromConference(
-      conferenceId,
-      participantId
-    );
+    props.sdkConnector
+      .kickParticipantFromConference(conferenceId, participantId)
+      .catch((err) => {
+        props.showErrorToast(err.message);
+      });
   };
 
   const muteParticipantInConference = (
     conferenceId: string,
-    participantId: string,
-    muteAction: MuteAction
+    participantId: string
   ) => {
-    props.sdkConnector.muteParticipantInConference(
-      conferenceId,
-      participantId,
-      muteAction
-    );
+    props.sdkConnector
+      .muteParticipantInConference(conferenceId, participantId)
+      .catch((err) => {
+        props.showErrorToast(err.message);
+      });
+  };
+
+  const unmuteParticipantInConference = (
+    conferenceId: string,
+    participantId: string
+  ) => {
+    props.sdkConnector
+      .unmuteParticipantInConference(conferenceId, participantId)
+      .catch((err) => {
+        props.showErrorToast(err.message);
+      });
   };
 
   const addToCall = (callId: string) => {
@@ -232,11 +334,15 @@ function MainContent(props: MainContentProps) {
   };
 
   const moveVoicemail = (voicemail: Voicemail) => {
-    props.sdkConnector.moveVoicemail(voicemail);
+    props.sdkConnector.moveVoicemail(voicemail).catch((err) => {
+      props.showErrorToast(err.message);
+    });
   };
 
   const deleteVoicemail = (voicemail: Voicemail) => {
-    props.sdkConnector.deleteVoicemail(voicemail);
+    props.sdkConnector.deleteVoicemail(voicemail).catch((err) => {
+      props.showErrorToast(err.message);
+    });
   };
 
   const downloadVoicemail = (voicemail: Voicemail) => {
@@ -248,6 +354,9 @@ function MainContent(props: MainContentProps) {
           voicemailDownload.fileName,
           "audio/wav"
         );
+      })
+      .catch((err) => {
+        props.showErrorToast(err.message);
       });
   };
 
@@ -271,6 +380,45 @@ function MainContent(props: MainContentProps) {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(link.href);
+  };
+
+  const parkCall = (callId: string, parkinglot?: string) => {
+    const tenantCode = props.sdkConnector.profileInfo?.tenantCode;
+    try {
+      props.sdkConnector.parkCall(callId, parkinglot, tenantCode);
+    } catch (err: unknown) {
+      if (props.isNotConnectedError(err)) {
+        handleNotConnectedError(err);
+      }
+    }
+  };
+
+  const takeParkedCall = (slot: string) => {
+    try {
+      props.takeCall(slot);
+    } catch (err: unknown) {
+      if (props.isNotConnectedError(err)) {
+        handleNotConnectedError(err);
+      }
+    }
+  };
+
+  const addPhoneNumber = (mobilePhone: MobilePhone) => {
+    props.sdkConnector.addPhoneNumber(mobilePhone).catch((err) => {
+      props.showErrorToast(err.message);
+    });
+  };
+
+  const deletePhoneNumber = (mobilePhone: MobilePhone) => {
+    props.sdkConnector.deletePhoneNumber(mobilePhone).catch((err) => {
+      props.showErrorToast(err.message);
+    });
+  };
+
+  const updatePhoneNumber = (mobilePhone: MobilePhone, position: number) => {
+    props.sdkConnector.editPhoneNumber(mobilePhone, position).catch((err) => {
+      props.showErrorToast(err.message);
+    });
   };
 
   return (
@@ -316,14 +464,17 @@ function MainContent(props: MainContentProps) {
             onStopCallRecording={stopCallRecording}
             onParticipantKick={kickParticipantFromConference}
             onParticipantMute={muteParticipantInConference}
+            onParticipantUnmute={unmuteParticipantInConference}
             onAddToCall={addToCall}
+            onParkCall={parkCall}
+            parkingLots={props.parkingLots}
           />
           <Divider />
         </>
       )}
       <TabView>
         <TabPanel header="Dialer">
-          <Dialer onCall={props.makeCall} />
+          <Dialer onCall={props.makeCall} mobilePhones={props.mobilePhones} />
         </TabPanel>
         <TabPanel header="Dynamic conferences">
           <DynamicConferences
@@ -347,6 +498,28 @@ function MainContent(props: MainContentProps) {
             onMoveClick={moveVoicemail}
             onDownloadClick={downloadVoicemail}
           ></Voicemails>
+        </TabPanel>
+        <TabPanel header="Parked calls">
+          <ParkedCalls
+            parkedCalls={props.parkedCalls}
+            onTakeCall={takeParkedCall}
+          ></ParkedCalls>
+        </TabPanel>
+        <TabPanel header="Mobile phones">
+          <MobilePhones
+            mobilePhones={props.mobilePhones}
+            onAddPhoneNumber={addPhoneNumber}
+            onUpdatePhoneNumber={updatePhoneNumber}
+            onDeletePhoneNumber={deletePhoneNumber}
+          ></MobilePhones>
+        </TabPanel>
+        <TabPanel header="Pwp config">
+          <PwpConfig
+            configItems={props.configItems}
+            sipConfig={props.sipConfig}
+            additionalOptions={props.additionalOptions}
+            glocomSipProxy={props.glocomSipProxy}
+          ></PwpConfig>
         </TabPanel>
       </TabView>
     </div>

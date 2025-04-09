@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!sipConnected" class="input-wrapper" @keyup.enter="connect">
+  <div v-if="!pwpConnected" class="input-wrapper" @keyup.enter="connect">
     <InputText v-model="host" class="text-input" type="text" placeholder="Host"></InputText>
     <InputText v-model="email" class="text-input" type="text" placeholder="Email"></InputText>
     <IconField>
@@ -11,26 +11,28 @@
       <InputText v-model="password" class="text-input" :type="passwordVisible ? 'text' : 'password'" placeholder="Password"></InputText>
     </IconField>
     <div class="actions-wrapper">
-      <Button :disabled="sipConnected" label="Connect" icon="pi pi-link" @click="connect"></Button>
+      <Button :disabled="pwpConnected" label="Connect" icon="pi pi-link" @click="connect"></Button>
+      <Button :disabled="pwpConnected" label="Connect without SIP" icon="pi pi-link" severity="warn" @click="connectSkipSIP"></Button>
     </div>
   </div>
   <div v-else class="input-wrapper">
     <div v class="actions-wrapper">
-      <Button :disabled="!sipConnected" label="Disconnect" icon="pi pi-times" severity="danger" @click="disconnect"></Button>
+      <Button :disabled="!pwpConnected" label="Disconnect" icon="pi pi-times" severity="danger" @click="disconnect"></Button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { useSipStore } from '../stores/connection';
-import { ConnectionState } from 'bicom-sdk';
 import { LocalStorageKeys } from '../helpers/LocalStorageKeys';
+import { useSdkStore } from '../stores/connection';
+import { PwpConnectionState } from '@bicomsystems/bicom-sdk';
+import { v4 as uuidv4 } from 'uuid';
 
-const store = useSipStore();
-const emit = defineEmits(['connect', 'disconnect']);
-const sipConnected = computed(() => {
-  return store.getConnectionState === ConnectionState.CONNECTED;
+const store = useSdkStore();
+const emit = defineEmits(['connect', 'disconnect', 'connectSkipSIP']);
+const pwpConnected = computed(() => {
+  return store.getPwpConnectionState.state === PwpConnectionState.CONNECTED;
 });
 
 const host = ref('');
@@ -45,6 +47,7 @@ const aggregatedAuthData = computed({
       host: host.value,
       email: email.value,
       password: password.value,
+      deviceUid: uuidv4(),
     };
   },
   set(data) {
@@ -62,9 +65,17 @@ onMounted(() => {
 });
 
 function connect() {
-  emit('connect', aggregatedAuthData.value);
+  const authData = aggregatedAuthData.value;
+  emit('connect', authData);
 
-  localStorage.setItem(LocalStorageKeys.AUTH, JSON.stringify(aggregatedAuthData.value));
+  localStorage.setItem(LocalStorageKeys.AUTH, JSON.stringify(authData));
+}
+
+function connectSkipSIP() {
+  const authData = aggregatedAuthData.value;
+  emit('connectSkipSIP', authData);
+
+  localStorage.setItem(LocalStorageKeys.AUTH, JSON.stringify(authData));
 }
 
 function disconnect() {
@@ -89,7 +100,7 @@ div.input-wrapper {
   div.actions-wrapper {
     display: flex;
     gap: 20px;
-    justify-content: flex-end;
+    justify-content: center;
   }
 }
 </style>

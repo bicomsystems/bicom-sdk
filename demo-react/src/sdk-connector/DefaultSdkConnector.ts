@@ -1,19 +1,30 @@
 import {
+  AdditionalOptions,
+  AsyncRequestEvent,
   Call,
   CallType,
+  DndState,
   EnhancedService,
+  MobilePhone,
+  ParkedCall,
+  PwpConnectionState,
+  PwpServiceConnectionState,
+  SdkConnectionsEvents,
+  SipServiceConnectionState,
+  ParkingLot,
+  PwpConfigItem,
+  SipConfig,
   Voicemail,
   VoicemailDownload,
   VoicemailFolder,
-} from "bicom-sdk";
-import { BicomSDK, ConnectionState, StatusEvents } from "bicom-sdk";
+} from "@bicomsystems/bicom-sdk";
+import { BicomSDK, SdkDataUpdatedEvents } from "@bicomsystems/bicom-sdk";
 import { SdkConnector, SdkConnectorListener } from "./SdkConnector";
-import { Conference, StaticConferenceInfo } from "bicom-sdk";
+import { Conference, StaticConferenceInfo } from "@bicomsystems/bicom-sdk";
 import { CallModel } from "../types/CallModel";
-import { Device } from "bicom-sdk";
-import { ProfileInfo } from "bicom-sdk";
-import { MuteAction } from "bicom-sdk";
-import { VoicemailList } from "bicom-sdk";
+import { Device } from "@bicomsystems/bicom-sdk";
+import { ProfileInfo } from "@bicomsystems/bicom-sdk";
+import { VoicemailList } from "@bicomsystems/bicom-sdk";
 
 class DefaultSdkConnector implements SdkConnector {
   sdk: BicomSDK = new BicomSDK();
@@ -24,25 +35,42 @@ class DefaultSdkConnector implements SdkConnector {
   dynamicConferences: Conference[] = [];
   profileInfo: ProfileInfo | undefined = undefined;
   voicemailList: VoicemailList | undefined = undefined;
+  parkedCalls: ParkedCall[] = [];
+  mobilePhones: MobilePhone[] = [];
+  parkingLots: ParkingLot[] = [];
+  configItems: PwpConfigItem[] = [];
+  additionalOptions: AdditionalOptions | undefined = undefined;
+  sipConfig: SipConfig | undefined = undefined;
+  glocomSipProxy: string = "";
 
   constructor() {
-    this.sdk.emitter.on(StatusEvents.CALL_LIST_UPDATED, (calls: Call[]) => {
-      this.calls = calls;
-      this.updateActiveCalls();
-    });
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.CALL_LIST_UPDATED,
+      (calls: Call[]) => {
+        this.calls = calls;
+        this.updateActiveCalls();
+      }
+    );
 
     this.sdk.emitter.on(
-      StatusEvents.CONNECTION_STATE_CHANGED,
-      (connectionState: ConnectionState) => {
-        this.listener?.onConnectionChange(connectionState);
-        if (connectionState === ConnectionState.CONNECTED) {
+      SdkConnectionsEvents.PWP_SERVICE_CONNECTION_STATE_CHANGED,
+      (pwpServiceConnectionState: PwpServiceConnectionState) => {
+        this.listener?.onPwpServiceConnectionChange(pwpServiceConnectionState);
+        if (pwpServiceConnectionState.state === PwpConnectionState.CONNECTED) {
           this.profileInfo = this.sdk.profileInfo;
         }
       }
     );
 
     this.sdk.emitter.on(
-      StatusEvents.CONFERENCES_LIST_UPDATED,
+      SdkConnectionsEvents.SIP_SERVICE_CONNECTION_STATE_CHANGED,
+      (sipServiceConnectionState: SipServiceConnectionState) => {
+        this.listener?.onSipServiceConnectionChange(sipServiceConnectionState);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.CONFERENCES_LIST_UPDATED,
       (conferences: Conference[]) => {
         this.dynamicConferences = conferences;
         this.listener?.onDynamicConferencesUpdated(this.dynamicConferences);
@@ -51,7 +79,7 @@ class DefaultSdkConnector implements SdkConnector {
     );
 
     this.sdk.emitter.on(
-      StatusEvents.STATIC_CONFERENCES_LIST_UPDATED,
+      SdkDataUpdatedEvents.STATIC_CONFERENCES_LIST_UPDATED,
       (conferences: StaticConferenceInfo[]) => {
         this.staticConferences = conferences;
         this.listener?.onStaticConferencesUpdated(this.staticConferences);
@@ -59,15 +87,81 @@ class DefaultSdkConnector implements SdkConnector {
       }
     );
 
-    this.sdk.emitter.on(StatusEvents.AUTO_ANSWER_CALL, (xGlocomId: string) => {
-      this.listener?.onCallAutoAnswer(xGlocomId);
-    });
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.AUTO_ANSWER_CALL,
+      (xGlocomId: string) => {
+        this.listener?.onCallAutoAnswer(xGlocomId);
+      }
+    );
 
     this.sdk.emitter.on(
-      StatusEvents.VOICEMAIL_LIST_UPDATED,
+      SdkDataUpdatedEvents.VOICEMAIL_LIST_UPDATED,
       (voicemailList: VoicemailList) => {
         this.voicemailList = voicemailList;
         this.listener?.onVoicemailListUpdated(this.voicemailList);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.PARKED_CALLS_LIST_UPDATED,
+      (parkedCalls: ParkedCall[]) => {
+        this.parkedCalls = parkedCalls;
+        this.listener?.onParkedCallsListUpdated(this.parkedCalls);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.MOBILE_PHONES_LIST_UPDATED,
+      (mobilePhones: MobilePhone[]) => {
+        this.mobilePhones = mobilePhones;
+        this.listener?.onMobilePhonesListUpdated(mobilePhones);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.ASYNC_REQUESTS_EVENT,
+      (event: AsyncRequestEvent) => {
+        this.listener?.onAsyncRequestEvent(event);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.PARKING_LOTS_UPDATED,
+      (pLots: ParkingLot[]) => {
+        this.parkingLots = pLots;
+        this.listener?.onParkingLotsUpdated(pLots);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.CONFIG_ITEMS_UPDATED,
+      (items: PwpConfigItem[]) => {
+        this.configItems = items;
+        this.listener?.onConfigItemsUpdated(items);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.ADDITIONAL_OPTIONS_UPDATED,
+      (options: AdditionalOptions) => {
+        this.additionalOptions = options;
+        this.listener?.onAdditionalOptionsUpdated(options);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.SIP_CONFIG_UPDATED,
+      (config: SipConfig) => {
+        this.sipConfig = config;
+        this.listener?.onSipConfigUpdated(config);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.GLOCOM_SIP_PROXY_UPDATED,
+      (glocomSipProxy: string) => {
+        this.glocomSipProxy = glocomSipProxy;
+        this.listener?.onGlocomSipProxyUpdated(glocomSipProxy);
       }
     );
   }
@@ -75,7 +169,7 @@ class DefaultSdkConnector implements SdkConnector {
   updateActiveCalls = () => {
     const activeCallModels: CallModel[] = [];
     this.calls.forEach((call) => {
-      var conference: Conference | undefined = undefined;
+      let conference: Conference | undefined = undefined;
       if (call.callType === CallType.CONFERENCE && call.confId) {
         conference = this.dynamicConferences.find((dynamicConference) => {
           return dynamicConference.uid === call.confId;
@@ -94,16 +188,33 @@ class DefaultSdkConnector implements SdkConnector {
     this.listener = listener;
   }
 
-  connect(host: string, email: string, password: string) {
-    this.sdk.connect(email, password, host);
+  connect(host: string, email: string, password: string, deviceUid: string) {
+    this.sdk.connect(email, password, host, deviceUid);
+  }
+
+  connectSkipSIP(
+    host: string,
+    email: string,
+    password: string,
+    deviceUid: string
+  ) {
+    this.sdk.connectSkipSIP(email, password, host, deviceUid);
   }
 
   disconnect() {
-    this.sdk.disconnect();
+    return this.sdk.disconnect();
   }
 
-  makeCall(number: string, audioElement?: HTMLAudioElement) {
-    this.sdk.makeCall(number, audioElement);
+  makeCall(
+    number: string,
+    audioElement?: HTMLAudioElement,
+    addTenantCode: boolean = true
+  ) {
+    let numberToCall = number;
+    if (addTenantCode && this.profileInfo?.tenantCode) {
+      numberToCall = this.profileInfo?.tenantCode + number;
+    }
+    this.sdk.makeCall(numberToCall, audioElement);
   }
 
   answerCall(callId: string, audioElement?: HTMLAudioElement) {
@@ -171,7 +282,11 @@ class DefaultSdkConnector implements SdkConnector {
     device: Device,
     numbers: string[]
   ) {
-    return this.sdk.startStaticConference(conferenceNumber, device, numbers);
+    return this.sdk.startStaticConference(
+      conferenceNumber,
+      device,
+      this.addTenantCodeToNumbers(numbers)
+    );
   }
 
   startDynamicConference(
@@ -184,7 +299,7 @@ class DefaultSdkConnector implements SdkConnector {
       conferenceNumber,
       fromNumber,
       device,
-      numbers
+      this.addTenantCodeToNumbers(numbers)
     );
   }
 
@@ -198,7 +313,7 @@ class DefaultSdkConnector implements SdkConnector {
       conferenceId,
       fromNumber,
       device,
-      numbers
+      this.addTenantCodeToNumbers(numbers)
     );
   }
 
@@ -206,24 +321,24 @@ class DefaultSdkConnector implements SdkConnector {
     return this.sdk.kickParticipantFromConference(conferenceId, participantUid);
   }
 
-  muteParticipantInConference(
-    conferenceId: string,
-    participantUid: string,
-    muteAction: MuteAction
-  ) {
-    return this.sdk.muteParticipantInConference(
-      conferenceId,
-      participantUid,
-      muteAction
-    );
+  muteParticipantInConference(conferenceId: string, participantUid: string) {
+    return this.sdk.muteConferenceParticipant(conferenceId, participantUid);
+  }
+
+  unmuteParticipantInConference(conferenceId: string, participantUid: string) {
+    return this.sdk.unmuteConferenceParticipant(conferenceId, participantUid);
   }
 
   addIntoCall(callId: string, calls: string[], numbers: string[]) {
-    return this.sdk.addIntoCall(callId, calls, numbers);
+    return this.sdk.addIntoCall(
+      callId,
+      calls,
+      this.addTenantCodeToNumbers(numbers)
+    );
   }
 
-  moveVoicemail(voiceimail: Voicemail): Promise<unknown> {
-    var destination: VoicemailFolder = VoicemailFolder.OLD;
+  moveVoicemail(voiceimail: Voicemail): Promise<void> {
+    let destination: VoicemailFolder = VoicemailFolder.OLD;
     if (voiceimail.location === destination) {
       destination = VoicemailFolder.NEW;
     }
@@ -234,12 +349,60 @@ class DefaultSdkConnector implements SdkConnector {
     );
   }
 
-  deleteVoicemail(voiceimail: Voicemail): Promise<unknown> {
+  deleteVoicemail(voiceimail: Voicemail): Promise<void> {
     return this.sdk.deleteVoicemail([voiceimail.fileName], voiceimail.location);
   }
 
   downloadVoicemail(voiceimail: Voicemail): Promise<VoicemailDownload> {
     return this.sdk.downloadVoicemail(voiceimail.fileName, voiceimail.location);
+  }
+
+  parkCall(callId: string, parkinglot?: string, tenantCode?: string): void {
+    return this.sdk.parkCall(callId, parkinglot, tenantCode);
+  }
+
+  addPhoneNumber(mobilePhone: MobilePhone): Promise<void> {
+    const mobilePhones = [...this.mobilePhones];
+    mobilePhones.push(mobilePhone);
+    return this.sdk.setMobilePhones(mobilePhones);
+  }
+
+  editPhoneNumber(mobilePhone: MobilePhone, position: number): Promise<void> {
+    const mobilePhones = [...this.mobilePhones];
+    mobilePhones[position] = mobilePhone;
+    return this.sdk.setMobilePhones(mobilePhones);
+  }
+
+  deletePhoneNumber(mobilePhone: MobilePhone): Promise<void> {
+    const mobilePhones = this.mobilePhones.filter((phone) => {
+      return phone.number !== mobilePhone.number;
+    });
+    return this.sdk.setMobilePhones(mobilePhones);
+  }
+
+  makeCallWithCallback(
+    fromNumber: string,
+    destinationNumber: string
+  ): Promise<unknown> {
+    return this.sdk.makeCallWithCallback(fromNumber, destinationNumber);
+  }
+
+  private addTenantCodeToNumbers(numbers: string[]): string[] {
+    if (this.profileInfo?.tenantCode) {
+      return numbers.map((number) => {
+        return this.profileInfo?.tenantCode + number;
+      });
+    }
+    return numbers;
+  }
+
+  togglePhoneDnd(dndStatus: boolean): Promise<void> {
+    const dndNumber: DndState = dndStatus ? DndState.ON : DndState.OFF;
+    return this.sdk.setPhoneDnd(dndNumber);
+  }
+
+  isDndEnabledInEnhancedServices(): boolean {
+    return this.sdk.isServiceEnabled(EnhancedService.DND);
   }
 }
 

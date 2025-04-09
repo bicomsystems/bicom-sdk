@@ -4,3 +4,14 @@
     flex-direction: row;
     align-items: center;
 }
+
+.use-callback-wrapper {
+    display: flex;
+    gap: 10px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.callback-number-dropdown {
+    width: 250px;
+}

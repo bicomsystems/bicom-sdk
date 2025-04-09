@@ -1,0 +1,9 @@
+.dialog-root {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.dialog {
+  width: 40%;
+}

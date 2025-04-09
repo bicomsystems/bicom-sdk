@@ -1,6 +1,6 @@
 import Aura from '@primeuix/themes/aura';
 import 'primeicons/primeicons.css';
-import { Button, Chip, Divider, IconField, InputIcon, InputText, Toolbar, Checkbox } from 'primevue';
+import { Button, Chip, Divider, IconField, InputIcon, InputText, Toolbar, Checkbox, Select, Message } from 'primevue';
 import DialogService from 'primevue/dialogservice';
 import ConfirmationService from 'primevue/confirmationservice';
 import ToastService from 'primevue/toastservice';
@@ -43,6 +43,8 @@ app
   .component('Divider', Divider)
   .component('Checkbox', Checkbox)
   .component('Dialog', Dialog)
+  .component('Select', Select)
+  .component('Message', Message)
   .use(PrimeVue, {
     // Default theme configuration
     theme: {

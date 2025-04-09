@@ -31,13 +31,13 @@ function TransferCallHandler(props: TransferCallHandlerProps) {
         icon="pi pi-phone"
         onClick={transferCall}
       />
-      <div className="flex align-items-center">
+      <div className="supervised-checkbox">
         <Checkbox
           inputId="supervised-checkbox"
           onChange={(e) => setSupervised(e.checked ? e.checked : false)}
           checked={supervised}
         ></Checkbox>
-        <label htmlFor="supervised" className="ml-2 supervised-checkbox-label">
+        <label htmlFor="supervised-checkbox" className="ml-2">
           Supervised
         </label>
       </div>

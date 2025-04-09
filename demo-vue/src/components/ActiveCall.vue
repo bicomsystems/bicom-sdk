@@ -59,6 +59,7 @@
     @transfer-supervised-cancel="transferSupervisedCancel"
     @transfer-supervised-complete="transferSupervisedComplete"
   ></TransferCall>
+  <ParkCall class="park-call" :call="activeCall" @park-call="parkCall"></ParkCall>
   <Button v-if="activeCall.confId" label="Participants" @click="participantsModalActive = true"></Button>
   <Dialog v-model:visible="participantsModalActive" modal header="Conference Participants">
     <div id="participants-content-wrapper">
@@ -67,13 +68,13 @@
           {{ participant.name }}
         </span>
         <div class="actions">
-          <Button label="Kick" severity="danger" @click="sdk.kickParticipantFromConference(participant.conferenceUid, participant.uid)" />
+          <Button label="Kick" severity="danger" @click="kickParticipantFromConference(participant.conferenceUid, participant.uid)" />
           <Button
             v-if="!participant.muted"
             label="Mute"
             @click="
               () => {
-                sdk.muteParticipantInConference(participant.conferenceUid, participant.uid, MuteAction.MUTE);
+                muteConferenceParticipant(participant.conferenceUid, participant.uid);
                 participantsModalActive = false;
               }
             "
@@ -82,7 +83,7 @@
             v-else
             label="Unmute"
             @click="
-              sdk.muteParticipantInConference(participant.conferenceUid, participant.uid, MuteAction.UNMUTE);
+              unmuteConferenceParticipant(participant.conferenceUid, participant.uid);
               participantsModalActive = false;
             "
           />
@@ -93,14 +94,24 @@
 </template>
 
 <script setup lang="ts">
-import { Call, CallRecordingState, Conference, ConferenceParticipant, EnhancedService, MuteAction, SIPSessionState } from 'bicom-sdk';
+import {
+  Call,
+  CallRecordingState,
+  Conference,
+  ConferenceParticipant,
+  EnhancedService,
+  NotConnectedError,
+  SIPSessionState,
+} from '@bicomsystems/bicom-sdk';
 import { computed, ref } from 'vue';
-import { useSipStore } from '../stores/connection';
+import { useSdkStore } from '../stores/connection';
 import DTMFhandler from './DTMFhandler.vue';
 import TransferCall from './TransferCall.vue';
-import { Dialog } from 'primevue';
+import ParkCall from './ParkCall.vue';
+import { Dialog, useToast } from 'primevue';
+import { checkIfErrorHasMessage, checkIsValidError, showErrorToast } from '../helpers/ErrorMessageHelpers';
 
-const store = useSipStore();
+const store = useSdkStore();
 const emit = defineEmits([
   'hangup',
   'mute',
@@ -114,6 +125,7 @@ const emit = defineEmits([
   'transfer-supervised',
   'transfer-supervised-cancel',
   'transfer-supervised-complete',
+  'park-call',
   'start-recording',
   'pause-recording',
   'stop-recording',
@@ -150,6 +162,8 @@ const recordingEnabled = computed(() => {
   return enhancedServices.includes(EnhancedService.START_CALL_RECORDING);
 });
 
+const toast = useToast();
+
 function checkIsCallEstablished(call: Call) {
   return call.state === SIPSessionState.Established;
 }
@@ -159,6 +173,10 @@ function sendDTMF(callId: string, digit: string) {
     callId: callId,
     digit: digit,
   });
+}
+
+function parkCall(parkCallData: { id: string; slot?: string }) {
+  emit('park-call', parkCallData);
 }
 
 function transfer(transferData: { id: string; number: string }) {
@@ -212,6 +230,24 @@ function pauseRecording(callId: string) {
 function stopRecording(callId: string) {
   emit('stop-recording', callId);
 }
+
+function kickParticipantFromConference(conferenceId: string, participantUid: string) {
+  store.getSdkInstance.kickParticipantFromConference(conferenceId, participantUid).catch((err) => {
+    showErrorToast(toast, err.message);
+  });
+}
+
+function muteConferenceParticipant(conferenceId: string, participantUid: string) {
+  store.getSdkInstance.muteConferenceParticipant(conferenceId, participantUid).catch((err) => {
+    showErrorToast(toast, err.message);
+  });
+}
+
+function unmuteConferenceParticipant(conferenceId: string, participantUid: string) {
+  store.getSdkInstance.unmuteConferenceParticipant(conferenceId, participantUid).catch((err) => {
+    showErrorToast(toast, err.message);
+  });
+}
 </script>
 
 <style lang="scss" scoped>
@@ -228,6 +264,10 @@ Button {
 
 .dtmf-input,
 .transfer-call {
+  align-self: center;
+  margin-left: 15px;
+}
+.park-call {
   align-self: center;
   margin-left: 15px;
 }

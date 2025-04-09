@@ -14,3 +14,10 @@
 .sidebar-content-connection-title {
   font-weight: 500;
 }
+
+.sidebar-phone-dnd {
+  display: flex;
+  alignitems: center;
+  gap: 8px;
+  justify-content: space-between;
+}

@@ -5,11 +5,11 @@
 </template>
 
 <script setup lang="ts">
-import { useSipStore } from '../stores/connection';
+import { useSdkStore } from '../stores/connection';
 import { useAttrs } from 'vue';
 import ActiveCall from './ActiveCall.vue';
 
-const store = useSipStore();
+const store = useSdkStore();
 const attrs = useAttrs();
 </script>
 
