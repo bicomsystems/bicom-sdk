@@ -6,6 +6,9 @@
         <Tab :value="ActiveTab.DYNAMIC_CONFERENCES">Dynamic Conferences</Tab>
         <Tab :value="ActiveTab.STATIC_CONFERENCES">Static Conferences</Tab>
         <Tab :value="ActiveTab.VOICEMAILS">Voicemails</Tab>
+        <Tab :value="ActiveTab.PARKED_CALLS">Parked calls</Tab>
+        <Tab :value="ActiveTab.MOBILE_PHONES">Mobile phones</Tab>
+        <Tab :value="ActiveTab.PWP_CONFIG">Pwp config</Tab>
       </TabList>
       <TabPanels>
         <TabPanel :value="ActiveTab.ACTIVE_CALLS">
@@ -32,6 +35,15 @@
         <TabPanel :value="ActiveTab.VOICEMAILS">
           <Voicemails />
         </TabPanel>
+        <TabPanel :value="ActiveTab.PARKED_CALLS">
+          <ParkedCalls @take-call="takeCall" />
+        </TabPanel>
+        <TabPanel :value="ActiveTab.MOBILE_PHONES">
+          <MobilePhones />
+        </TabPanel>
+        <TabPanel :value="ActiveTab.PWP_CONFIG">
+          <PwpConfig />
+        </TabPanel>
       </TabPanels>
     </Tabs>
   </div>
@@ -44,7 +56,7 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { Conference } from 'bicom-sdk';
+import { Conference } from '@bicomsystems/bicom-sdk';
 import Tab from 'primevue/tab';
 import TabList from 'primevue/tablist';
 import TabPanel from 'primevue/tabpanel';
@@ -52,14 +64,17 @@ import TabPanels from 'primevue/tabpanels';
 import Tabs from 'primevue/tabs';
 import { computed, onMounted, ref, useAttrs } from 'vue';
 import { ActiveTab } from '../enums/ActiveTab';
-import { useSipStore } from '../stores/connection';
+import { useSdkStore } from '../stores/connection';
 import ActiveCalls from './ActiveCalls.vue';
 import Conferences from './Conferences.vue';
 import CreateDynamicConference from './CreateDynamicConference.vue';
 import Dialer from './Dialer.vue';
 import Voicemails from './Voicemails/Voicemails.vue';
+import ParkedCalls from './ParkedCalls.vue';
+import MobilePhones from './UserConf/MobilePhones.vue';
+import PwpConfig from './PwpConf/PwpConfig.vue';
 
-const store = useSipStore();
+const store = useSdkStore();
 const attrs = useAttrs();
 
 const emit = defineEmits(['call', 'conference-call']);
@@ -80,6 +95,11 @@ onMounted(() => {
 
 function call(number: string) {
   emit('call', number);
+  selectedTab.value = ActiveTab.ACTIVE_CALLS;
+}
+
+function takeCall(takeCallData: { slot: string }) {
+  emit('call', takeCallData.slot);
   selectedTab.value = ActiveTab.ACTIVE_CALLS;
 }
 </script>

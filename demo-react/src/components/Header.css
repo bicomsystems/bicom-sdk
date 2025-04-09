@@ -15,7 +15,18 @@
   color: red;
 }
 
+.pi-circle-fill.connecting {
+  color: orange;
+}
+
 .header-end {
   display: flex;
   flex-direction: row;
+  gap: 15px
+}
+
+.header-start {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
 }

@@ -1,4 +1,4 @@
-import { NotConnectedError, AlreadyDisconnectedError } from 'bicom-sdk';
+import { NotConnectedError, AlreadyDisconnectedError } from '@bicomsystems/bicom-sdk';
 import { ToastServiceMethods } from 'primevue';
 
 export function checkIfErrorHasMessage(err: unknown) {

@@ -18,7 +18,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { Conference } from 'bicom-sdk';
+import { Conference } from '@bicomsystems/bicom-sdk';
 import { Divider } from 'primevue';
 import { ref } from 'vue';
 

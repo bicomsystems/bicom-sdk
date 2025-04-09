@@ -1,4 +1,4 @@
-import { Voicemail } from "bicom-sdk";
+import { Voicemail } from "@bicomsystems/bicom-sdk";
 import "./VoicemailItem.css";
 import { Button } from "primereact/button";
 

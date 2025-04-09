@@ -1,4 +1,4 @@
-import { Voicemail } from "bicom-sdk";
+import { Voicemail } from "@bicomsystems/bicom-sdk";
 import { TabPanel, TabView } from "primereact/tabview";
 import VoicemailItem from "./VoicemailItem";
 import "./Voicemails.css";

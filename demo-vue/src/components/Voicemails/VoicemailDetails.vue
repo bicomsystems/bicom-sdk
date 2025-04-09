@@ -13,11 +13,14 @@
 </template>
 
 <script setup lang="ts">
-import { Voicemail, VoicemailDownload, VoicemailFolder } from 'bicom-sdk';
+import { Voicemail, VoicemailDownload, VoicemailFolder } from '@bicomsystems/bicom-sdk';
 import { computed } from 'vue';
-import { useSipStore } from '../../stores/connection';
+import { useSdkStore } from '../../stores/connection';
+import { showErrorToast } from '../../helpers/ErrorMessageHelpers';
+import { useToast } from 'primevue';
 
-const store = useSipStore();
+const store = useSdkStore();
+const toast = useToast();
 
 const props = defineProps<{
   voicemail: Voicemail;
@@ -39,23 +42,32 @@ function getFormattedDuration() {
 }
 
 async function download() {
-  sdk.value.downloadVoicemail(props.voicemail.fileName, props.voicemail.location).then((voicemailData: VoicemailDownload) => {
-    const fileData = 'data:audio/wav;base64,' + voicemailData.fileBase64Content;
-    const a = document.createElement('a');
-    a.href = fileData;
-    a.download = voicemailData.fileName + '.wav';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  });
+  sdk.value
+    .downloadVoicemail(props.voicemail.fileName, props.voicemail.location)
+    .then((voicemailData: VoicemailDownload) => {
+      const fileData = 'data:audio/wav;base64,' + voicemailData.fileBase64Content;
+      const a = document.createElement('a');
+      a.href = fileData;
+      a.download = voicemailData.fileName + '.wav';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    })
+    .catch((err) => {
+      showErrorToast(toast, err.message);
+    });
 }
 
 function move() {
-  sdk.value.moveVoicemail([props.voicemail.fileName], props.voicemail.location, moveDestination.value);
+  sdk.value.moveVoicemail([props.voicemail.fileName], props.voicemail.location, moveDestination.value).catch((err) => {
+    showErrorToast(toast, err.message);
+  });
 }
 
 function remove() {
-  sdk.value.deleteVoicemail([props.voicemail.fileName], props.voicemail.location);
+  sdk.value.deleteVoicemail([props.voicemail.fileName], props.voicemail.location).catch((err) => {
+    showErrorToast(toast, err.message);
+  });
 }
 </script>
 

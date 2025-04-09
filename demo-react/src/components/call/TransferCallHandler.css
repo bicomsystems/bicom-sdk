@@ -6,6 +6,9 @@
   align-items: center;
 }
 
-.supervised-checkbox-label {
-  margin-left: 5px;
+.supervised-checkbox {
+  display: flex;
+  direction: row;
+  gap: 10px;
+  align-items: center;
 }

@@ -1,5 +1,5 @@
 import { Button } from "primereact/button";
-import { StaticConferenceInfo } from "bicom-sdk";
+import { StaticConferenceInfo } from "@bicomsystems/bicom-sdk";
 import "./StaticConferences.css";
 import { Divider } from "primereact/divider";
 

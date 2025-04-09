@@ -1,15 +1,12 @@
-import { ConferenceParticipant, MuteAction } from "bicom-sdk";
+import { ConferenceParticipant, MuteAction } from "@bicomsystems/bicom-sdk";
 import { Button } from "primereact/button";
 import "./ConferenceParticipants.css";
 
 interface ConferenceParticipantsProps {
   participants: ConferenceParticipant[];
   onParticipantKick: (conferenceId: string, participantId: string) => void;
-  onParticipantMute: (
-    conferenceId: string,
-    participantId: string,
-    muteAction: MuteAction
-  ) => void;
+  onParticipantMute: (conferenceId: string, participantId: string) => void;
+  onParticipantUnmute: (conferenceId: string, participantId: string) => void;
 }
 
 function ConferenceParticipants(props: ConferenceParticipantsProps) {
@@ -24,8 +21,7 @@ function ConferenceParticipants(props: ConferenceParticipantsProps) {
             onClick={() =>
               props.onParticipantMute(
                 participant.conferenceUid,
-                participant.uid,
-                MuteAction.MUTE
+                participant.uid
               )
             }
           >
@@ -35,10 +31,9 @@ function ConferenceParticipants(props: ConferenceParticipantsProps) {
             visible={participant.muted}
             severity="secondary"
             onClick={() =>
-              props.onParticipantMute(
+              props.onParticipantUnmute(
                 participant.conferenceUid,
-                participant.uid,
-                MuteAction.UNMUTE
+                participant.uid
               )
             }
           >

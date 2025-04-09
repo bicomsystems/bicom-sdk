@@ -1,0 +1,7 @@
+.park-call-content-wrapper {
+  display: flex;
+  margin-left: 10px;
+  gap: 15px;
+  flex-direction: row;
+  align-items: center;
+}

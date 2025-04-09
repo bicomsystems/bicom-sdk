@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.3]
+
+### Added
+
+- Call parking
+- Callback
+- Mobile phones
+- Phone DND
+- List access codes
+- BicomSDK connection without SIP
+
 ## [1.0.2]
 
 ### Added
