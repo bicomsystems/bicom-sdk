@@ -6,4 +6,6 @@ export enum ActiveTab {
   PARKED_CALLS,
   MOBILE_PHONES,
   PWP_CONFIG,
+  USERS,
+  CALL_HISTORY,
 }

@@ -94,22 +94,14 @@
 </template>
 
 <script setup lang="ts">
-import {
-  Call,
-  CallRecordingState,
-  Conference,
-  ConferenceParticipant,
-  EnhancedService,
-  NotConnectedError,
-  SIPSessionState,
-} from '@bicomsystems/bicom-sdk';
+import { Call, CallRecordingState, Conference, ConferenceParticipant, EnhancedService, SIPSessionState } from '@bicomsystems/bicom-sdk';
 import { computed, ref } from 'vue';
 import { useSdkStore } from '../stores/connection';
 import DTMFhandler from './DTMFhandler.vue';
 import TransferCall from './TransferCall.vue';
 import ParkCall from './ParkCall.vue';
 import { Dialog, useToast } from 'primevue';
-import { checkIfErrorHasMessage, checkIsValidError, showErrorToast } from '../helpers/ErrorMessageHelpers';
+import { showErrorToast } from '../helpers/ErrorMessageHelpers';
 
 const store = useSdkStore();
 const emit = defineEmits([

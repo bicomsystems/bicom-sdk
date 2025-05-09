@@ -6,7 +6,10 @@ import { ToastMessageOptions } from "primereact/toast";
 import { TabPanel, TabView } from "primereact/tabview";
 import {
   AdditionalOptions,
+  CallHistory,
   Conference,
+  User,
+  UserWithPresence,
   MobilePhone,
   NotConnectedError,
   ParkedCall,
@@ -31,6 +34,8 @@ import Voicemails from "./voicemail/Voicemails";
 import ParkedCalls from "./call/ParkedCalls";
 import MobilePhones from "./userconf/MobilePhones";
 import PwpConfig from "./pwpconfig/PwpConfig";
+import UsersComponent from "./users/Users";
+import CallHistoryComponent from "./call/CallHistory";
 
 interface MainContentProps {
   sdkConnector: SdkConnector;
@@ -53,6 +58,19 @@ interface MainContentProps {
   sipConfig?: SipConfig;
   additionalOptions?: AdditionalOptions;
   glocomSipProxy: string;
+  departments: string[];
+  usersWithPresence: UserWithPresence[];
+  archivedUsers: User[];
+  callMonitor: (extension: User) => void;
+  callMonitorEnabled: boolean;
+  callHistory?: CallHistory;
+  fetchCallHistory: (
+    lastFetchedTimestamp: number,
+    callHistoryLimit?: number
+  ) => void;
+  clearCallHistory: () => void;
+  seenCallHistory: () => void;
+  isCallHistoryEnabled: boolean;
 }
 
 function MainContent(props: MainContentProps) {
@@ -421,6 +439,10 @@ function MainContent(props: MainContentProps) {
     });
   };
 
+  const downloadAvatar = (avatar: string) => {
+    return props.sdkConnector.downloadAvatar(avatar);
+  };
+
   return (
     <div>
       <AddConferenceParticipantsDialog
@@ -521,6 +543,27 @@ function MainContent(props: MainContentProps) {
             glocomSipProxy={props.glocomSipProxy}
           ></PwpConfig>
         </TabPanel>
+        <TabPanel header="Users">
+          <UsersComponent
+            usersWithPresence={props.usersWithPresence}
+            archivedUsers={props.archivedUsers}
+            departments={props.departments}
+            downloadAvatar={downloadAvatar}
+            onCallMonitor={props.callMonitor}
+            callMonitorEnabled={props.callMonitorEnabled}
+          />
+        </TabPanel>
+        {props.isCallHistoryEnabled && (
+          <TabPanel header="Call history">
+            <CallHistoryComponent
+              callHistory={props.callHistory}
+              onCall={props.makeCall}
+              fetchCallHistory={props.fetchCallHistory}
+              clearCallHistory={props.clearCallHistory}
+              seenCallHistory={props.seenCallHistory}
+            />
+          </TabPanel>
+        )}
       </TabView>
     </div>
   );

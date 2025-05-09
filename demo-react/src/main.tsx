@@ -1,14 +1,14 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import { PrimeReactProvider } from 'primereact/api';
-import App from './App.tsx';
-import './index.css';
-import 'primeicons/primeicons.css';
-import './App.css';
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { PrimeReactProvider } from "primereact/api";
+import App from "./App.tsx";
+import "./index.css";
+import "primeicons/primeicons.css";
+import "./App.css";
 
-ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
+ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    <PrimeReactProvider value={{ unstyled: false }}>
+    <PrimeReactProvider value={{ unstyled: false, ripple: true }}>
       <App />
     </PrimeReactProvider>
   </React.StrictMode>

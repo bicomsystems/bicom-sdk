@@ -87,7 +87,7 @@ function AddToCallDialog(props: AddToCallProps) {
             ))}
             <div className="p-inputgroup flex-1">
               <InputText
-                placeholder="Extension"
+                placeholder="User"
                 keyfilter="int"
                 value={currentParticipantExtension}
                 onChange={(e) => setCurrentParticipantExtension(e.target.value)}

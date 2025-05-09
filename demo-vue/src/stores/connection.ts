@@ -15,6 +15,12 @@ import {
   PwpConfigItem,
   SipConfig,
   AdditionalOptions,
+  UserWithPresence,
+  User,
+  AvailablePresenceStatus,
+  ProfileInfo,
+  BlockCallerId,
+  CallHistory,
 } from '@bicomsystems/bicom-sdk';
 
 export const useSdkStore = defineStore('sdk', () => {
@@ -27,6 +33,7 @@ export const useSdkStore = defineStore('sdk', () => {
   });
   const activeCalls = reactive<Call[]>([]);
   const enhancedServices = ref<string[]>(['']);
+  const systemFeatures = ref<string[]>(['']);
   const conferences = ref();
   const voicemails = ref();
   const parkedCalls = ref();
@@ -36,6 +43,14 @@ export const useSdkStore = defineStore('sdk', () => {
   const sipConfig = ref();
   const additionalOptions = ref();
   const glocomSipProxy = ref();
+  const _departments = ref<string[]>([]);
+  const _users = ref<User[]>([]);
+  const _usersWithPresence = ref<UserWithPresence[]>([]);
+  const _archivedUsers = ref<User[]>([]);
+  const _availablePresenceStatuses = ref<AvailablePresenceStatus[]>([]);
+  const _profileInfo = ref<ProfileInfo | undefined>(undefined);
+  const _blockCallerId = ref<BlockCallerId>(BlockCallerId.DISABLE);
+  const callHistory = ref();
 
   const getSipConnectionState = computed(() => {
     return sipConnectionState.value;
@@ -86,6 +101,14 @@ export const useSdkStore = defineStore('sdk', () => {
 
   function setEnhancedServices(services: string[]) {
     enhancedServices.value = services;
+  }
+
+  const getSystemFeatures = computed(() => {
+    return systemFeatures.value;
+  });
+
+  function setSystemFeatures(features: string[]) {
+    systemFeatures.value = features;
   }
 
   const getSdkInstance = computed(() => {
@@ -164,6 +187,69 @@ export const useSdkStore = defineStore('sdk', () => {
     return glocomSipProxy.value;
   });
 
+  function setDepartments(departments: string[]) {
+    _departments.value = departments;
+  }
+
+  const getDepartments = computed(() => {
+    return _departments.value;
+  });
+
+  function setUsers(users: User[]) {
+    _users.value = users;
+  }
+
+  const getUsers = computed(() => {
+    return _users.value;
+  });
+
+  function setUsersWithPresence(usersWithPresence: UserWithPresence[]) {
+    _usersWithPresence.value = usersWithPresence;
+  }
+
+  const getUsersWithPresence = computed(() => {
+    return _usersWithPresence.value;
+  });
+
+  function setArchivedUsers(archivedUsers: User[]) {
+    _archivedUsers.value = archivedUsers;
+  }
+
+  const getArchivedUsers = computed(() => {
+    return _archivedUsers.value;
+  });
+
+  function setAvailablePresenceStatuses(availablePresenceStatuses: AvailablePresenceStatus[]) {
+    _availablePresenceStatuses.value = availablePresenceStatuses;
+  }
+
+  const getAvailablePresenceStatuses = computed(() => {
+    return _availablePresenceStatuses;
+  });
+
+  function setProfileInfo(profileInfo: ProfileInfo) {
+    _profileInfo.value = profileInfo;
+  }
+
+  const getProfileInfo = computed(() => {
+    return _profileInfo;
+  });
+  function setCallHistory(history: CallHistory) {
+    callHistory.value = history;
+  }
+
+  const getCallHistory = computed(() => {
+    return callHistory.value;
+  });
+
+  function setBlockCallerId(blockCallerId: BlockCallerId) {
+    _blockCallerId.value = blockCallerId;
+  }
+
+  const getBlockCallerId = computed(() => {
+    return _blockCallerId;
+  });
+
   return {
     sipConnectionState,
     getSipConnectionState,
@@ -194,5 +280,23 @@ export const useSdkStore = defineStore('sdk', () => {
     getAdditionalOptions,
     setGlocomSipProxy,
     getGlocomSipProxy,
+    setDepartments,
+    getDepartments,
+    setUsers,
+    getUsers,
+    setUsersWithPresence,
+    getUsersWithPresence,
+    setArchivedUsers,
+    getArchivedUsers,
+    setAvailablePresenceStatuses,
+    getAvailablePresenceStatuses,
+    setProfileInfo,
+    getProfileInfo,
+    setBlockCallerId,
+    getBlockCallerId,
+    setCallHistory,
+    getCallHistory,
+    getSystemFeatures,
+    setSystemFeatures,
   };
 });

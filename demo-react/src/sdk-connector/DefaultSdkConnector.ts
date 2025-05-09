@@ -7,16 +7,24 @@ import {
   EnhancedService,
   MobilePhone,
   ParkedCall,
-  PwpConnectionState,
   PwpServiceConnectionState,
   SdkConnectionsEvents,
   SipServiceConnectionState,
   ParkingLot,
   PwpConfigItem,
+  SystemFeature,
   SipConfig,
   Voicemail,
   VoicemailDownload,
   VoicemailFolder,
+  UserPresence,
+  UserWithPresence,
+  User,
+  StatusCode,
+  AvailablePresenceStatus,
+  BlockCallerId,
+  CallHistory,
+  CallHistoryItem,
 } from "@bicomsystems/bicom-sdk";
 import { BicomSDK, SdkDataUpdatedEvents } from "@bicomsystems/bicom-sdk";
 import { SdkConnector, SdkConnectorListener } from "./SdkConnector";
@@ -42,6 +50,9 @@ class DefaultSdkConnector implements SdkConnector {
   additionalOptions: AdditionalOptions | undefined = undefined;
   sipConfig: SipConfig | undefined = undefined;
   glocomSipProxy: string = "";
+  departments: string[] = [];
+  currentUserPresenceExpiry = 0;
+  callHistory: CallHistory | undefined = undefined;
 
   constructor() {
     this.sdk.emitter.on(
@@ -56,9 +67,6 @@ class DefaultSdkConnector implements SdkConnector {
       SdkConnectionsEvents.PWP_SERVICE_CONNECTION_STATE_CHANGED,
       (pwpServiceConnectionState: PwpServiceConnectionState) => {
         this.listener?.onPwpServiceConnectionChange(pwpServiceConnectionState);
-        if (pwpServiceConnectionState.state === PwpConnectionState.CONNECTED) {
-          this.profileInfo = this.sdk.profileInfo;
-        }
       }
     );
 
@@ -126,6 +134,27 @@ class DefaultSdkConnector implements SdkConnector {
     );
 
     this.sdk.emitter.on(
+      SdkDataUpdatedEvents.CALL_HISTORY_CLEARED,
+      (timestamp: number) => {
+        this.listener?.onCallHistoryCleared(timestamp);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.CALL_HISTORY_NEW_ITEM,
+      (callHistoryItem: CallHistoryItem) => {
+        this.listener?.onCallHistoryNewItem(callHistoryItem);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.CALL_HISTORY_MISSED_CALLS_COUNT,
+      (count: number) => {
+        this.listener?.onCallHistoryMissedCallsCount(count);
+      }
+    );
+
+    this.sdk.emitter.on(
       SdkDataUpdatedEvents.PARKING_LOTS_UPDATED,
       (pLots: ParkingLot[]) => {
         this.parkingLots = pLots;
@@ -162,6 +191,70 @@ class DefaultSdkConnector implements SdkConnector {
       (glocomSipProxy: string) => {
         this.glocomSipProxy = glocomSipProxy;
         this.listener?.onGlocomSipProxyUpdated(glocomSipProxy);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.PROFILE_INFO_UPDATED,
+      (profileInfo: ProfileInfo) => {
+        this.profileInfo = profileInfo;
+        this.listener?.onProfileInfoUpdated(profileInfo);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.DEPARTMENTS_UPDATED,
+      (departments: string[]) => {
+        this.departments = departments;
+        this.listener?.onDepartmentsUpdated(departments);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.USERS_PRESENCE_UPDATED,
+      (extensionsPresence: UserPresence[]) => {
+        this.listener?.onUsersPresenceUpdated(extensionsPresence);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.AVAILABLE_PRESENCE_STATUSES_UPDATED,
+      (availablePresenceStatuses: AvailablePresenceStatus[]) => {
+        this.listener?.onAvailablePresenceStatusesUpdated(
+          availablePresenceStatuses
+        );
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.CURRENT_USER_PRESENCE_EXPIRY_UPDATED,
+      (expiry: number) => {
+        this.currentUserPresenceExpiry = expiry;
+      }
+    );
+
+    this.sdk.emitter.on(SdkDataUpdatedEvents.USERS_UPDATED, (users: User[]) => {
+      this.listener?.onUsersUpdated(users);
+    });
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.USERS_WITH_PRESENCE_UPDATED,
+      (usersWithPresence: UserWithPresence[]) => {
+        this.listener?.onUsersWithPresenceUpdated(usersWithPresence);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.ARCHIVED_USERS_UPDATED,
+      (archivedUsers: User[]) => {
+        this.listener?.onArchivedUsersUpdated(archivedUsers);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.BLOCK_CALLER_ID_UPDATED,
+      (blockCallerId: BlockCallerId) => {
+        this.listener?.onBlockCallerIdUpdated(blockCallerId);
       }
     );
   }
@@ -275,6 +368,10 @@ class DefaultSdkConnector implements SdkConnector {
 
   isServiceEnabled(service: EnhancedService) {
     return this.sdk.isServiceEnabled(service);
+  }
+
+  isFeatureEnabled(feature: SystemFeature) {
+    return this.sdk.isFeatureEnabled(feature);
   }
 
   startStaticConference(
@@ -403,6 +500,57 @@ class DefaultSdkConnector implements SdkConnector {
 
   isDndEnabledInEnhancedServices(): boolean {
     return this.sdk.isServiceEnabled(EnhancedService.DND);
+  }
+
+  getDepartments(): string[] {
+    return this.sdk.getDepartments();
+  }
+
+  downloadAvatar(avatar: string): Promise<string> {
+    return this.sdk.downloadAvatar(avatar);
+  }
+
+  getUsers(): User[] {
+    return this.sdk.getUsers();
+  }
+
+  getUsersWithPresence(): UserWithPresence[] {
+    return this.sdk.getUsersWithPresence();
+  }
+
+  getArchivedUsers(): User[] {
+    return this.sdk.getArchivedUsers();
+  }
+
+  setPresence(
+    statusCode: StatusCode,
+    expiration?: number,
+    statusMessage?: string
+  ): Promise<void> {
+    return this.sdk.changePresenceStatus(statusCode, expiration, statusMessage);
+  }
+
+  setBlockCallerId(blockCallerId: BlockCallerId): Promise<void> {
+    return this.sdk.setBlockCallerId(blockCallerId);
+  }
+
+  getCallMonitoringPrefixNumber(): string {
+    return this.sdk.getCallMonitoringPrefixNumber();
+  }
+
+  fetchCallHistory(
+    lastFetchedTimestamp: number,
+    callHistoryLimit?: number
+  ): Promise<CallHistory> {
+    return this.sdk.fetchCallHistory(lastFetchedTimestamp, callHistoryLimit);
+  }
+
+  clearCallHistory(): Promise<unknown> {
+    return this.sdk.clearCallHistory();
+  }
+
+  seenCallHistory(): Promise<unknown> {
+    return this.sdk.seenCallHistory();
   }
 }
 

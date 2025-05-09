@@ -27,6 +27,13 @@ import {
   ParkingLot,
   SipConfig,
   AdditionalOptions,
+  UserWithPresence,
+  User,
+  ProfileInfo,
+  AvailablePresenceStatus,
+  BlockCallerId,
+  CallHistoryItem,
+  CallHistory,
 } from '@bicomsystems/bicom-sdk';
 import { computed, onMounted, onBeforeUnmount } from 'vue';
 import AppHeader from './components/AppHeader.vue';
@@ -34,6 +41,7 @@ import Toast from 'primevue/toast';
 import { useToast } from 'primevue';
 import { router } from './router';
 import { useSdkStore } from './stores/connection';
+import { db } from './helpers/db';
 
 const store = useSdkStore();
 const toast = useToast();
@@ -41,6 +49,7 @@ const toast = useToast();
 const sdk = computed(() => {
   return store.getSdkInstance;
 });
+let currentMissedCallsCount: number | undefined = undefined;
 
 onMounted(() => {
   sdk.value.emitter.on(SdkDataUpdatedEvents.VOICEMAIL_LIST_UPDATED, handleNewVoicemails);
@@ -56,6 +65,16 @@ onMounted(() => {
   sdk.value.emitter.on(SdkDataUpdatedEvents.ADDITIONAL_OPTIONS_UPDATED, handleAdditionalOptionsUpdated);
   sdk.value.emitter.on(SdkDataUpdatedEvents.GLOCOM_SIP_PROXY_UPDATED, handleGlocomSipProxyUpdated);
   sdk.value.emitter.on(SdkDataUpdatedEvents.CONFIG_ITEMS_UPDATED, handleConfigItemsUpdated);
+  sdk.value.emitter.on(SdkDataUpdatedEvents.DEPARTMENTS_UPDATED, handleDepartmentsUpdated);
+  sdk.value.emitter.on(SdkDataUpdatedEvents.USERS_UPDATED, handleUsersUpdated);
+  sdk.value.emitter.on(SdkDataUpdatedEvents.USERS_WITH_PRESENCE_UPDATED, handleUsersWithPresenceUpdated);
+  sdk.value.emitter.on(SdkDataUpdatedEvents.ARCHIVED_USERS_UPDATED, handleArchivedUsersUpdated);
+  sdk.value.emitter.on(SdkDataUpdatedEvents.AVAILABLE_PRESENCE_STATUSES_UPDATED, handleCustomStatusesUpdated);
+  sdk.value.emitter.on(SdkDataUpdatedEvents.PROFILE_INFO_UPDATED, handleProfileInfoUpdated);
+  sdk.value.emitter.on(SdkDataUpdatedEvents.BLOCK_CALLER_ID_UPDATED, handleBlockCallerIdUpdated);
+  sdk.value.emitter.on(SdkDataUpdatedEvents.CALL_HISTORY_NEW_ITEM, handleCallHistoryNewItem);
+  sdk.value.emitter.on(SdkDataUpdatedEvents.CALL_HISTORY_MISSED_CALLS_COUNT, handleCallHistoryMissedCallsCount);
+  sdk.value.emitter.on(SdkDataUpdatedEvents.CALL_HISTORY_CLEARED, handleCallHistoryCleared);
 });
 
 onBeforeUnmount(() => {
@@ -72,6 +91,16 @@ onBeforeUnmount(() => {
   sdk.value.emitter.removeListener(SdkDataUpdatedEvents.ADDITIONAL_OPTIONS_UPDATED, handleAdditionalOptionsUpdated);
   sdk.value.emitter.removeListener(SdkDataUpdatedEvents.GLOCOM_SIP_PROXY_UPDATED, handleGlocomSipProxyUpdated);
   sdk.value.emitter.removeListener(SdkDataUpdatedEvents.CONFIG_ITEMS_UPDATED, handleConfigItemsUpdated);
+  sdk.value.emitter.removeListener(SdkDataUpdatedEvents.DEPARTMENTS_UPDATED, handleDepartmentsUpdated);
+  sdk.value.emitter.removeListener(SdkDataUpdatedEvents.USERS_UPDATED, handleUsersUpdated);
+  sdk.value.emitter.removeListener(SdkDataUpdatedEvents.USERS_WITH_PRESENCE_UPDATED, handleUsersWithPresenceUpdated);
+  sdk.value.emitter.removeListener(SdkDataUpdatedEvents.ARCHIVED_USERS_UPDATED, handleArchivedUsersUpdated);
+  sdk.value.emitter.removeListener(SdkDataUpdatedEvents.AVAILABLE_PRESENCE_STATUSES_UPDATED, handleCustomStatusesUpdated);
+  sdk.value.emitter.removeListener(SdkDataUpdatedEvents.PROFILE_INFO_UPDATED, handleProfileInfoUpdated);
+  sdk.value.emitter.removeListener(SdkDataUpdatedEvents.BLOCK_CALLER_ID_UPDATED, handleBlockCallerIdUpdated);
+  sdk.value.emitter.removeListener(SdkDataUpdatedEvents.CALL_HISTORY_NEW_ITEM, handleCallHistoryNewItem);
+  sdk.value.emitter.removeListener(SdkDataUpdatedEvents.CALL_HISTORY_MISSED_CALLS_COUNT, handleCallHistoryMissedCallsCount);
+  sdk.value.emitter.removeListener(SdkDataUpdatedEvents.CALL_HISTORY_CLEARED, handleCallHistoryCleared);
 });
 
 function handleNewVoicemails(voicemails: Voicemail[]) {
@@ -85,9 +114,14 @@ function handleCallListUpdated(calls: Call[]) {
 function handleSipConnectionStateChanged(connectionState: SipServiceConnectionState) {
   store.updateSipConnectionState(connectionState);
   switch (connectionState.state) {
-    case SipConnectionState.DISCONNECTED:
-      toast.add({ severity: 'warn', summary: 'Warning', detail: 'SIP not connected.', life: 2000 });
+    case SipConnectionState.DISCONNECTED: {
+      let detail = 'SIP not connected';
+      if (connectionState.message) {
+        detail = detail + ':' + connectionState.message;
+      }
+      toast.add({ severity: 'warn', summary: 'Warning', detail: detail, life: 2000 });
       break;
+    }
     case SipConnectionState.CONNECTING:
       toast.add({ severity: 'info', summary: 'Info', detail: 'Connecting SIP', life: 2000 });
       break;
@@ -119,8 +153,38 @@ function handlePwpConnectionStateChanged(connectionState: PwpServiceConnectionSt
       storeEnhancedServices();
       router.push({ name: 'Home' });
       toast.add({ severity: 'info', summary: 'Info', detail: 'Connected', life: 2000 });
+
+      initializeCallHistory();
       break;
   }
+}
+
+function initializeCallHistory() {
+  db.callHistory.get(0).then((item) => {
+    if (item !== undefined && item.chatUserId === sdk.value.profileInfo.chatUserId) {
+      sdk.value.fetchCallHistory(item.syncTimestamp).then((callHistory: CallHistory) => {
+        const newList: CallHistoryItem[] = [...item.calls, ...callHistory.calls];
+        const newCallHistoryItem: CallHistory = {
+          id: 0,
+          calls: newList,
+          lastDeleted: callHistory.lastDeleted,
+          missedCallsCount: callHistory.missedCallsCount,
+          syncTimestamp: callHistory.syncTimestamp,
+          chatUserId: sdk.value.profileInfo.chatUserId,
+        };
+
+        store.setCallHistory(newCallHistoryItem);
+        db.callHistory.put(newCallHistoryItem);
+      });
+    } else {
+      sdk.value.fetchCallHistory(0).then((result) => {
+        const callHistory = result as CallHistory;
+        callHistory.id = 0;
+        store.setCallHistory(callHistory);
+        db.callHistory.put(callHistory);
+      });
+    }
+  });
 }
 
 function storeEnhancedServices() {
@@ -167,6 +231,95 @@ function handleAdditionalOptionsUpdated(options: AdditionalOptions) {
 
 function handleGlocomSipProxyUpdated(sipProxy: string) {
   store.setGlocomSipProxy(sipProxy);
+}
+
+function handleDepartmentsUpdated(departments: string[]) {
+  store.setDepartments(departments);
+}
+
+function handleUsersUpdated(users: User[]) {
+  store.setUsers(users);
+}
+
+function handleUsersWithPresenceUpdated(usersWithPresence: UserWithPresence[]) {
+  store.setUsersWithPresence(usersWithPresence);
+}
+
+function handleArchivedUsersUpdated(archivedUsers: User[]) {
+  store.setArchivedUsers(archivedUsers);
+}
+
+function handleCustomStatusesUpdated(availablePresenceStatuses: AvailablePresenceStatus[]) {
+  store.setAvailablePresenceStatuses(availablePresenceStatuses);
+}
+
+function handleProfileInfoUpdated(profileInfo: ProfileInfo) {
+  store.setProfileInfo(profileInfo);
+}
+
+function handleBlockCallerIdUpdated(blockCallerId: BlockCallerId) {
+  store.setBlockCallerId(blockCallerId);
+}
+
+function handleCallHistoryCleared(timestamp: number) {
+  db.callHistory.get(0).then((item) => {
+    if (item !== undefined) {
+      const clearedCallHistory: CallHistory = {
+        id: 0,
+        calls: [],
+        lastDeleted: timestamp,
+        missedCallsCount: 0,
+        syncTimestamp: timestamp,
+        extension: sdk.value.profileInfo.extension,
+      };
+      store.setCallHistory(clearedCallHistory);
+      db.callHistory.put(clearedCallHistory);
+    }
+  });
+}
+
+function handleCallHistoryMissedCallsCount(count: number) {
+  currentMissedCallsCount = count;
+  db.callHistory.get(0).then((item) => {
+    if (item !== undefined) {
+      const missedCallsCountCallHistory: CallHistory = {
+        id: 0,
+        calls: item.calls,
+        lastDeleted: item.lastDeleted,
+        missedCallsCount: count,
+        syncTimestamp: item.syncTimestamp,
+        extension: sdk.value.profileInfo.extension,
+      };
+
+      store.setCallHistory(missedCallsCountCallHistory);
+      db.callHistory.put(missedCallsCountCallHistory);
+    }
+  });
+}
+
+function handleCallHistoryNewItem(callHistoryItem: CallHistoryItem) {
+  db.callHistory.get(0).then((item) => {
+    if (item !== undefined) {
+      const updatedCalls: CallHistoryItem[] = [callHistoryItem, ...item.calls];
+
+      let missedCallsCount = currentMissedCallsCount;
+      if (missedCallsCount === undefined) {
+        missedCallsCount = item.missedCallsCount;
+      }
+
+      const callHistoryWithNewItem: CallHistory = {
+        id: 0,
+        calls: updatedCalls,
+        lastDeleted: item.lastDeleted,
+        missedCallsCount: missedCallsCount,
+        syncTimestamp: callHistoryItem.timestamp,
+        extension: sdk.value.profileInfo.extension,
+      };
+
+      store.setCallHistory(callHistoryWithNewItem);
+      db.callHistory.put(callHistoryWithNewItem);
+    }
+  });
 }
 </script>
 

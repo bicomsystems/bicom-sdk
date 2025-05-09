@@ -1,7 +1,7 @@
 import { Button } from "primereact/button";
 import { useEffect, useState } from "react";
 import "./ParkCallHandler.css";
-import { ParkingLot } from "../../../../sdk/src/types";
+import { ParkingLot } from "@bicomsystems/bicom-sdk";
 import { Dropdown } from "primereact/dropdown";
 
 interface ParkCallHandlerProps {

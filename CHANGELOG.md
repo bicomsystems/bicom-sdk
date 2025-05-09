@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.4]
+
+### Added
+
+- Users
+- Users presence
+- Hide caller id
+- Call monitor
+- Call history
+
 ## [1.0.3]
 
 ### Added

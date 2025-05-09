@@ -2,7 +2,7 @@
 
 ## Overview
 
-This repository contains two demo applications, `demo-vue` and `demo-react`, which demonstrate the use of the SDK provided in `bicom-sdk-1.x.x.tgz`. Both applications are Vite-based, providing a fast and modern development experience.
+This repository contains two demo applications, `demo-vue` and `demo-react`, which demonstrate the use of the SDK provided in github npm package registry. Both applications are Vite-based, providing a fast and modern development experience.
 
 ## Project Structure
 
@@ -59,12 +59,6 @@ npm run dev
 ```
 
 This will start the application and provide a local development URL (e.g., `http://localhost:5173/`).
-
-## Notes
-
-- The SDK (`bicom-sdk-1.x.x.tgz`) is included locally and referenced within both demo applications.
-- Ensure the SDK is correctly referenced in the `package.json` files of both `demo-vue` and `demo-react`.
-- For any issues, consider clearing `node_modules` and `package-lock.json` and reinstalling dependencies.
 
 ---
 

@@ -22,8 +22,8 @@
 import { computed, ref } from 'vue';
 import { useSdkStore } from '../../stores/connection';
 import MobilePhoneComponent from './MobilePhoneComponent.vue';
-import { MobilePhone, NotConnectedError } from '@bicomsystems/bicom-sdk';
-import { checkIsValidError, checkIfErrorHasMessage, showErrorToast } from '../../helpers/ErrorMessageHelpers';
+import { MobilePhone } from '@bicomsystems/bicom-sdk';
+import { showErrorToast } from '../../helpers/ErrorMessageHelpers';
 import { useToast } from 'primevue';
 
 const store = useSdkStore();
