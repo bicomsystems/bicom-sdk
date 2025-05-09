@@ -6,12 +6,20 @@ import {
   PwpServiceConnectionState,
   SipServiceConnectionState,
   ParkingLot,
-  PwpConfig,
   PwpConfigItem,
+  SystemFeature,
   SipConfig,
   Voicemail,
   VoicemailDownload,
   VoicemailList,
+  UserPresence,
+  UserWithPresence,
+  User,
+  AvailablePresenceStatus,
+  StatusCode,
+  BlockCallerId,
+  CallHistory,
+  CallHistoryItem,
 } from "@bicomsystems/bicom-sdk";
 import { Conference, StaticConferenceInfo } from "@bicomsystems/bicom-sdk";
 import { CallModel } from "../types/CallModel";
@@ -54,6 +62,7 @@ export interface SdkConnector {
   pauseCallRecording: (callId: string) => void;
   stopCallRecording: (callId: string) => void;
   isServiceEnabled: (service: EnhancedService) => boolean;
+  isFeatureEnabled: (feature: SystemFeature) => boolean;
   startStaticConference: (
     conferenceNumber: string,
     device: Device,
@@ -98,6 +107,24 @@ export interface SdkConnector {
   ): Promise<unknown>;
   togglePhoneDnd(dndStatus: boolean): Promise<unknown>;
   isDndEnabledInEnhancedServices(): boolean;
+  getUsers(): User[];
+  getUsersWithPresence(): UserWithPresence[];
+  getArchivedUsers(): User[];
+  getDepartments(): string[];
+  downloadAvatar(avatar: string): Promise<string>;
+  setPresence(
+    statusCode: StatusCode,
+    expiration?: number,
+    statusMessage?: string
+  ): Promise<void>;
+  setBlockCallerId(blockCallerId: BlockCallerId): Promise<void>;
+  getCallMonitoringPrefixNumber(): string;
+  fetchCallHistory(
+    lastFetchedTimestamp: number,
+    callHistoryLimit?: number
+  ): Promise<CallHistory>;
+  clearCallHistory(): Promise<unknown>;
+  seenCallHistory(): Promise<unknown>;
 }
 
 export interface SdkConnectorListener {
@@ -120,4 +147,18 @@ export interface SdkConnectorListener {
   onAdditionalOptionsUpdated: (additionalOptions: AdditionalOptions) => void;
   onSipConfigUpdated: (sipConfig: SipConfig) => void;
   onGlocomSipProxyUpdated: (glocomSipProxy: string) => void;
+  onDepartmentsUpdated: (departments: string[]) => void;
+  onUsersPresenceUpdated: (usersPresence: UserPresence[]) => void;
+  onUsersUpdated: (users: User[]) => void;
+  onUsersWithPresenceUpdated: (usersWithPresence: UserWithPresence[]) => void;
+  onArchivedUsersUpdated: (archivedUsers: User[]) => void;
+  onAvailablePresenceStatusesUpdated: (
+    availablePresenceStatuses: AvailablePresenceStatus[]
+  ) => void;
+  onProfileInfoUpdated: (profileInfo: ProfileInfo) => void;
+  onBlockCallerIdUpdated: (blockCallerId: BlockCallerId) => void;
+  onCallHistoryUpdated: (callHistory: CallHistory) => void;
+  onCallHistoryCleared: (timestamp: number) => void;
+  onCallHistoryNewItem: (callHistoryItem: CallHistoryItem) => void;
+  onCallHistoryMissedCallsCount: (count: number) => void;
 }

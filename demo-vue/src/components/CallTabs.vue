@@ -9,6 +9,8 @@
         <Tab :value="ActiveTab.PARKED_CALLS">Parked calls</Tab>
         <Tab :value="ActiveTab.MOBILE_PHONES">Mobile phones</Tab>
         <Tab :value="ActiveTab.PWP_CONFIG">Pwp config</Tab>
+        <Tab :value="ActiveTab.USERS">Users</Tab>
+        <Tab v-if="isCallHistoryEnabled()" :value="ActiveTab.CALL_HISTORY">Call history</Tab>
       </TabList>
       <TabPanels>
         <TabPanel :value="ActiveTab.ACTIVE_CALLS">
@@ -44,6 +46,12 @@
         <TabPanel :value="ActiveTab.PWP_CONFIG">
           <PwpConfig />
         </TabPanel>
+        <TabPanel :value="ActiveTab.USERS">
+          <Users @call-monitor="callMonitor" />
+        </TabPanel>
+        <TabPanel v-if="isCallHistoryEnabled()" :value="ActiveTab.CALL_HISTORY">
+          <CallHistory @call="call" />
+        </TabPanel>
       </TabPanels>
     </Tabs>
   </div>
@@ -56,7 +64,7 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { Conference } from '@bicomsystems/bicom-sdk';
+import { Conference, SystemFeature } from '@bicomsystems/bicom-sdk';
 import Tab from 'primevue/tab';
 import TabList from 'primevue/tablist';
 import TabPanel from 'primevue/tabpanel';
@@ -73,11 +81,13 @@ import Voicemails from './Voicemails/Voicemails.vue';
 import ParkedCalls from './ParkedCalls.vue';
 import MobilePhones from './UserConf/MobilePhones.vue';
 import PwpConfig from './PwpConf/PwpConfig.vue';
+import Users from './Users/Users.vue';
+import CallHistory from './CallHistory.vue';
 
 const store = useSdkStore();
 const attrs = useAttrs();
 
-const emit = defineEmits(['call', 'conference-call']);
+const emit = defineEmits(['call', 'conference-call', 'call-monitor']);
 
 const selectedTab = ref<ActiveTab>(ActiveTab.ACTIVE_CALLS);
 
@@ -101,5 +111,13 @@ function call(number: string) {
 function takeCall(takeCallData: { slot: string }) {
   emit('call', takeCallData.slot);
   selectedTab.value = ActiveTab.ACTIVE_CALLS;
+}
+
+function callMonitor(callMonitorNumber: string) {
+  emit('call-monitor', callMonitorNumber);
+  selectedTab.value = ActiveTab.ACTIVE_CALLS;
+}
+function isCallHistoryEnabled(): boolean {
+  return sdk.value.isFeatureEnabled(SystemFeature.CALL_HISTORY_SYNC);
 }
 </script>

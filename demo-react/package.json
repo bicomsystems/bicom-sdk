@@ -1,7 +1,7 @@
 {
   "name": "demo-react",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@bicomsystems/bicom-sdk": "1.0.3",
+    "@bicomsystems/bicom-sdk": "1.0.4",
+    "dexie": "^4.0.11",
     "primeicons": "^7.0.0",
     "primereact": "^10.9.1",
     "react": "^18.3.1",

@@ -18,6 +18,7 @@
     @stop-recording="stopRecording"
     @conference-call="createConferenceCall"
     @take-call="takeCall"
+    @call-monitor="callMonitor"
   />
   <audio ref="audioElement" />
 </template>
@@ -172,6 +173,10 @@ function createConferenceCall(data: { extensions: string[]; fromNumber: string }
   sdk.value.startDynamicConference('', data.fromNumber, Device.SOFTPHONE, data.extensions).catch((err) => {
     showErrorToast(toast, err.message);
   });
+}
+
+function callMonitor(callMonitorNumber: string) {
+  call(callMonitorNumber);
 }
 </script>
 

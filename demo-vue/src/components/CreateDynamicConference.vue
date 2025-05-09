@@ -17,7 +17,7 @@
         </div>
         <div id="input">
           <div class="add-extensions">
-            <InputText v-model="extension" class="input-box" autocomplete="off" placeholder="Extension" @keydown="validateInput" />
+            <InputText v-model="extension" class="input-box" autocomplete="off" placeholder="User" @keydown="validateInput" />
             <Button icon="pi pi-plus" @click="addExtension"></Button>
           </div>
           <InputText v-model="fromNumber" class="input-box" autocomplete="off" placeholder="From Number" @keydown="validateInput" />

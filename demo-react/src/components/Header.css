@@ -30,3 +30,30 @@
   flex-direction: row;
   align-items: center;
 }
+
+.profile-info-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+}
+
+.presence-dialog-container {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.display-status-container {
+  display: flex;
+  flex-direction: row;
+  gap: 5px;
+  align-items: center;
+}
+
+.display-always {
+  display: flex;
+  flex-direction: row;
+  gap: 5px;
+}

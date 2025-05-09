@@ -22,13 +22,23 @@ import {
   SipServiceConnectionState,
   ParkingLot,
   PwpConfigItem,
+  SystemFeature,
   SipConfig,
   VoicemailList,
+  UserPresence,
+  UserWithPresence,
+  User,
+  AvailablePresenceStatus,
+  ProfileInfo,
+  BlockCallerId,
+  CallHistory,
+  CallHistoryItem,
 } from "@bicomsystems/bicom-sdk";
 import { Conference, StaticConferenceInfo } from "@bicomsystems/bicom-sdk";
 import { Sidebar } from "primereact/sidebar";
 import SidebarContent from "./components/SidebarContent";
 import { CallModel } from "./types/CallModel";
+import { db } from "./helpers/db";
 
 const sdkConnector: SdkConnector = new DefaultSdkConnector();
 
@@ -61,10 +71,37 @@ function App() {
     old: [],
   });
   const [phoneDndChecked, setPhoneDndChecked] = useState(false);
+  const [parkingLots, setParkingLots] = useState<ParkingLot[]>([]);
+  const [configItems, setConfigItems] = useState<PwpConfigItem[]>([]);
+  const [additionalOptions, setAdditionalOptions] =
+    useState<AdditionalOptions>();
+  const [sipConfig, setSipConfig] = useState<SipConfig>();
+  const [glocomSipProxy, setGlocomSipProxy] = useState("");
+  const [departments, setDepartments] = useState<string[]>([]);
+  const [usersPresence, setUsersPresence] = useState<UserPresence[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [usersWithPresence, setUsersWithPresence] = useState<
+    UserWithPresence[]
+  >([]);
+  const [archivedUsers, setArchivedUsers] = useState<User[]>([]);
+  const [availablePresenceStatuses, setAvailablePresenceStatuses] = useState<
+    AvailablePresenceStatus[]
+  >([]);
+  const [profileInfo, setProfileInfo] = useState<ProfileInfo | undefined>(
+    undefined
+  );
+  const [blockCallerId, setBlockCallerIdValue] = useState<BlockCallerId>(
+    BlockCallerId.DISABLE
+  );
+  const [callMonitorEnabled, setCallMonitorEnabled] = useState(false);
 
   const showToastMessage = (message: ToastMessageOptions) => {
     toast.current?.show(message);
   };
+
+  const [isCallHistoryEnabled, setCallHistoryEnabled] = useState(
+    sdkConnector.isFeatureEnabled(SystemFeature.CALL_HISTORY_SYNC)
+  );
 
   const connect = (
     host: string,
@@ -119,14 +156,105 @@ function App() {
       });
   };
 
-  const makeCall = (number: string, callbackNumber?: string) => {
+  const saveCallHistoryToDb = (
+    oldItem: CallHistory,
+    callHistory: CallHistory
+  ) => {
+    const newList: CallHistoryItem[] = [...oldItem.calls, ...callHistory.calls];
+    const newCallHistoryItem: CallHistory = {
+      id: 0,
+      calls: newList,
+      lastDeleted: callHistory.lastDeleted,
+      missedCallsCount: callHistory.missedCallsCount,
+      syncTimestamp: callHistory.syncTimestamp,
+      chatUserId: sdkConnector.profileInfo?.chatUserId,
+    };
+
+    setCallHistory(newCallHistoryItem);
+    db.callHistory.put(newCallHistoryItem);
+  };
+
+  const fetchCallHistory = (
+    lastFetchedTimestamp: number,
+    callHistoryLimit?: number
+  ) => {
+    try {
+      sdkConnector
+        .fetchCallHistory(lastFetchedTimestamp, callHistoryLimit)
+        .then((callHistory) => {
+          db.callHistory.get(0).then((item) => {
+            if (
+              item !== undefined &&
+              item.chatUserId === sdkConnector.profileInfo?.chatUserId
+            ) {
+              saveCallHistoryToDb(item, callHistory);
+            } else {
+              callHistory.id = 0;
+              db.callHistory.put(callHistory);
+              setCallHistory(callHistory);
+            }
+          });
+          toast.current?.show({
+            severity: "success",
+            summary: "Success",
+            detail: "Call history successfully fetched.",
+            life: 3000,
+          });
+        })
+        .catch(() => {
+          showErrorToast("Nothing to fetch!");
+        });
+    } catch (err: unknown) {
+      if (isNotConnectedError(err) && checkIfErrorHasMessage(err)) {
+        showErrorToast(err.message);
+      }
+    }
+  };
+
+  const clearCallHistory = () => {
+    try {
+      sdkConnector.clearCallHistory();
+    } catch (err: unknown) {
+      if (isNotConnectedError(err) && checkIfErrorHasMessage(err)) {
+        showErrorToast(err.message);
+      }
+    }
+  };
+
+  const seenCallHistory = () => {
+    try {
+      sdkConnector
+        .seenCallHistory()
+        .then(() => {
+          toast.current?.show({
+            severity: "success",
+            summary: "Success",
+            detail: "Missed calls marked as seen",
+            life: 3000,
+          });
+        })
+        .catch(() => {
+          showErrorToast("No missed calls to be marked as seen!");
+        });
+    } catch (err: unknown) {
+      if (isNotConnectedError(err) && checkIfErrorHasMessage(err)) {
+        showErrorToast(err.message);
+      }
+    }
+  };
+
+  const makeCall = (
+    number: string,
+    callbackNumber?: string,
+    addTenantCode: boolean = true
+  ) => {
     const audioCurrent = audioElement.current ?? undefined;
     try {
       if (callbackNumber) {
         sdkConnector.makeCallWithCallback(callbackNumber, number);
         return;
       }
-      sdkConnector.makeCall(number, audioCurrent);
+      sdkConnector.makeCall(number, audioCurrent, addTenantCode);
     } catch (err: unknown) {
       if (isNotConnectedError(err)) {
         const error: NotConnectedError = err;
@@ -190,15 +318,39 @@ function App() {
     );
   };
 
-  const getProfileInfo = () => {
-    return sdkConnector.profileInfo;
+  const downloadAvatar = (avatar: string) => {
+    return sdkConnector.downloadAvatar(avatar);
   };
-  const [parkingLots, setParkingLots] = useState<ParkingLot[]>([]);
-  const [configItems, setConfigItems] = useState<PwpConfigItem[]>([]);
-  const [additionalOptions, setAdditionalOptions] =
-    useState<AdditionalOptions>();
-  const [sipConfig, setSipConfig] = useState<SipConfig>();
-  const [glocomSipProxy, setGlocomSipProxy] = useState("");
+
+  const setPresence = (
+    availablePresenceStatus: AvailablePresenceStatus,
+    displayStatusExpiry: number
+  ) => {
+    sdkConnector
+      .setPresence(
+        availablePresenceStatus.statusCode,
+        displayStatusExpiry,
+        availablePresenceStatus.statusMessage
+      )
+      .catch((err) => {
+        showErrorToast(err.message);
+      });
+  };
+  const [callHistory, setCallHistory] = useState<CallHistory>();
+  let currentMissedCallsCount: number | undefined = undefined;
+
+  const setBlockCallerId = (blockCallerId: BlockCallerId) => {
+    sdkConnector.setBlockCallerId(blockCallerId).catch((err) => {
+      showErrorToast(err.message);
+    });
+  };
+
+  const callMonitor = (user: User) => {
+    const callMonitorPrefixNumber =
+      sdkConnector.getCallMonitoringPrefixNumber();
+    const number = "*" + callMonitorPrefixNumber + user.extension;
+    makeCall(number, undefined, false);
+  };
 
   class Listener implements SdkConnectorListener {
     onPwpServiceConnectionChange(
@@ -215,6 +367,13 @@ function App() {
           setCallRecordingEnabled(
             sdkConnector.isServiceEnabled(EnhancedService.START_CALL_RECORDING)
           );
+          setCallMonitorEnabled(
+            sdkConnector.isServiceEnabled(EnhancedService.CALL_MONITOR)
+          );
+          setCallHistoryEnabled(
+            sdkConnector.isFeatureEnabled(SystemFeature.CALL_HISTORY_SYNC)
+          );
+          this.initializeCallHistory();
           break;
 
         case PwpConnectionState.CONNECTING:
@@ -271,14 +430,19 @@ function App() {
             life: 2000,
           });
           break;
-        case SipConnectionState.DISCONNECTED:
+        case SipConnectionState.DISCONNECTED: {
+          let detail = "SIP Disconnected";
+          if (sipServiceConnectionState.message) {
+            detail = detail + ":" + sipServiceConnectionState.message;
+          }
           toast.current?.show({
             severity: "info",
             summary: "Info",
-            detail: "SIP Disconnected",
+            detail: detail,
             life: 2000,
           });
           break;
+        }
       }
 
       setSipConnectionState(sipServiceConnectionState.state);
@@ -324,6 +488,90 @@ function App() {
       }
     }
 
+    async onCallHistoryCleared(timestamp: number) {
+      const item = await db.callHistory.get(0);
+      if (item !== undefined) {
+        const clearedCallHistory: CallHistory = {
+          id: 0,
+          calls: [],
+          lastDeleted: timestamp,
+          missedCallsCount: 0,
+          syncTimestamp: timestamp,
+          extension: sdkConnector.profileInfo?.extension,
+        };
+        setCallHistory(clearedCallHistory);
+        db.callHistory.put(clearedCallHistory);
+      }
+    }
+
+    async onCallHistoryNewItem(callHistoryItem: CallHistoryItem) {
+      const item = await db.callHistory.get(0);
+      if (item !== undefined) {
+        const updatedCalls: CallHistoryItem[] = [
+          callHistoryItem,
+          ...item.calls,
+        ];
+
+        let missedCallsCount = currentMissedCallsCount;
+        if (missedCallsCount === undefined) {
+          missedCallsCount = item.missedCallsCount;
+        }
+
+        const callHistoryWithNewItem: CallHistory = {
+          id: 0,
+          calls: updatedCalls,
+          lastDeleted: item.lastDeleted,
+          missedCallsCount: missedCallsCount,
+          syncTimestamp: callHistoryItem.timestamp,
+          extension: sdkConnector.profileInfo?.extension,
+        };
+
+        setCallHistory(callHistoryWithNewItem);
+        db.callHistory.put(callHistoryWithNewItem);
+      }
+    }
+
+    async onCallHistoryMissedCallsCount(count: number) {
+      currentMissedCallsCount = count;
+      const item = await db.callHistory.get(0);
+      if (item !== undefined) {
+        const missedCallsCountCallHistory: CallHistory = {
+          id: 0,
+          calls: item.calls,
+          lastDeleted: item.lastDeleted,
+          missedCallsCount: count,
+          syncTimestamp: item.syncTimestamp,
+          extension: sdkConnector.profileInfo?.extension,
+        };
+
+        setCallHistory(missedCallsCountCallHistory);
+        db.callHistory.put(missedCallsCountCallHistory);
+      }
+    }
+
+    initializeCallHistory() {
+      db.callHistory.get(0).then((item) => {
+        if (
+          item !== undefined &&
+          item.chatUserId === sdkConnector.profileInfo?.chatUserId
+        ) {
+          sdkConnector
+            .fetchCallHistory(item.syncTimestamp)
+            .then((callHistory: CallHistory) => {
+              saveCallHistoryToDb(item, callHistory);
+            });
+        } else {
+          sdkConnector.fetchCallHistory(0).then((result) => {
+            const callHistory = result as CallHistory;
+            callHistory.id = 0;
+            callHistory.chatUserId = sdkConnector.profileInfo?.chatUserId;
+            setCallHistory(callHistory);
+            db.callHistory.put(callHistory);
+          });
+        }
+      });
+    }
+
     onParkingLotsUpdated(pLots: ParkingLot[]) {
       setParkingLots(pLots);
     }
@@ -343,6 +591,44 @@ function App() {
     onGlocomSipProxyUpdated(glocomSipProxy: string) {
       setGlocomSipProxy(glocomSipProxy);
     }
+
+    onDepartmentsUpdated(departments: string[]) {
+      setDepartments(departments);
+    }
+
+    onUsersPresenceUpdated(usersPresence: UserPresence[]) {
+      setUsersPresence(usersPresence);
+    }
+
+    onUsersUpdated(users: User[]) {
+      setUsers(users);
+    }
+
+    onUsersWithPresenceUpdated(usersWithPresence: UserWithPresence[]) {
+      setUsersWithPresence(usersWithPresence);
+    }
+
+    onArchivedUsersUpdated(archivedUsers: User[]) {
+      setArchivedUsers(archivedUsers);
+    }
+
+    onAvailablePresenceStatusesUpdated(
+      availablePresenceStatuses: AvailablePresenceStatus[]
+    ) {
+      setAvailablePresenceStatuses(availablePresenceStatuses);
+    }
+
+    onProfileInfoUpdated(profileInfo: ProfileInfo) {
+      setProfileInfo(profileInfo);
+    }
+
+    onBlockCallerIdUpdated(blockCallerId: BlockCallerId) {
+      setBlockCallerIdValue(blockCallerId);
+    }
+
+    onCallHistoryUpdated(callHistory: CallHistory) {
+      setCallHistory(callHistory);
+    }
   }
 
   sdkConnector.setListener(new Listener());
@@ -352,10 +638,13 @@ function App() {
       <Header
         sipConnectionState={sipConnectionState}
         pwpConnectionState={pwpConnectionState}
-        getProfileInfo={getProfileInfo}
+        availablePresenceStatuses={availablePresenceStatuses}
+        profileInfo={profileInfo}
         onSettingsIconClick={() => {
           setSideBarVisible(!sideBarVisible);
         }}
+        downloadAvatar={downloadAvatar}
+        setPresence={setPresence}
       />
       <Sidebar
         visible={sideBarVisible}
@@ -371,6 +660,11 @@ function App() {
           togglePhoneDnd={togglePhoneDnd}
           isDndEnabledInEnhancedServices={sdkConnector.isDndEnabledInEnhancedServices()}
           phoneDndChecked={phoneDndChecked}
+          isBlockCallerEnabledInEnhancedServices={sdkConnector.isServiceEnabled(
+            EnhancedService.CALLER_ID
+          )}
+          blockCallerId={blockCallerId}
+          setBlockCallerId={setBlockCallerId}
         />
       </Sidebar>
       <div className="content">
@@ -395,6 +689,16 @@ function App() {
           sipConfig={sipConfig}
           additionalOptions={additionalOptions}
           glocomSipProxy={glocomSipProxy}
+          departments={departments}
+          usersWithPresence={usersWithPresence}
+          archivedUsers={archivedUsers}
+          callMonitor={callMonitor}
+          callMonitorEnabled={callMonitorEnabled}
+          callHistory={callHistory}
+          fetchCallHistory={fetchCallHistory}
+          clearCallHistory={clearCallHistory}
+          seenCallHistory={seenCallHistory}
+          isCallHistoryEnabled={isCallHistoryEnabled}
         />
       </div>
       <Toast position="bottom-right" ref={toast} />
