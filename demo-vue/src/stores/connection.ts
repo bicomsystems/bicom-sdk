@@ -21,6 +21,8 @@ import {
   ProfileInfo,
   BlockCallerId,
   CallHistory,
+  Dashboard,
+  SmsSession,
 } from '@bicomsystems/bicom-sdk';
 
 export const useSdkStore = defineStore('sdk', () => {
@@ -51,6 +53,8 @@ export const useSdkStore = defineStore('sdk', () => {
   const _profileInfo = ref<ProfileInfo | undefined>(undefined);
   const _blockCallerId = ref<BlockCallerId>(BlockCallerId.DISABLE);
   const callHistory = ref();
+  const dashboard = ref();
+  const _smsSessions = ref<SmsSession[]>();
 
   const getSipConnectionState = computed(() => {
     return sipConnectionState.value;
@@ -242,12 +246,28 @@ export const useSdkStore = defineStore('sdk', () => {
     return callHistory.value;
   });
 
+  function setDashboard(dashData: Dashboard) {
+    dashboard.value = dashData;
+  }
+
+  const getDashboard = computed(() => {
+    return dashboard.value;
+  });
+
   function setBlockCallerId(blockCallerId: BlockCallerId) {
     _blockCallerId.value = blockCallerId;
   }
 
   const getBlockCallerId = computed(() => {
     return _blockCallerId;
+  });
+
+  function setSmsSessions(smsSessions: SmsSession[]) {
+    _smsSessions.value = smsSessions;
+  }
+
+  const getSmsSessions = computed(() => {
+    return _smsSessions.value;
   });
 
   return {
@@ -298,5 +318,9 @@ export const useSdkStore = defineStore('sdk', () => {
     getCallHistory,
     getSystemFeatures,
     setSystemFeatures,
+    getDashboard,
+    setDashboard,
+    setSmsSessions,
+    getSmsSessions,
   };
 });

@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.5]
+
+- SMS
+- Dashboard
+
 ## [1.0.4]
 
 ### Added

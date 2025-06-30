@@ -20,6 +20,10 @@ import {
   BlockCallerId,
   CallHistory,
   CallHistoryItem,
+  Dashboard,
+  SmsSession,
+  FileSharing,
+  SmsInitState,
 } from "@bicomsystems/bicom-sdk";
 import { Conference, StaticConferenceInfo } from "@bicomsystems/bicom-sdk";
 import { CallModel } from "../types/CallModel";
@@ -125,6 +129,8 @@ export interface SdkConnector {
   ): Promise<CallHistory>;
   clearCallHistory(): Promise<unknown>;
   seenCallHistory(): Promise<unknown>;
+  smsSession(number: string): Promise<SmsSession>;
+  getFileSharing(): FileSharing;
 }
 
 export interface SdkConnectorListener {
@@ -161,4 +167,7 @@ export interface SdkConnectorListener {
   onCallHistoryCleared: (timestamp: number) => void;
   onCallHistoryNewItem: (callHistoryItem: CallHistoryItem) => void;
   onCallHistoryMissedCallsCount: (count: number) => void;
+  onDashboardUpdated: (dashboard: Dashboard) => void;
+  onSmsSessionsUpdated: (smsSessions: SmsSession[]) => void;
+  onSmsInitStateUpdated: (state: SmsInitState) => void;
 }

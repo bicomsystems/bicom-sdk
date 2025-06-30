@@ -34,6 +34,10 @@ import {
   BlockCallerId,
   CallHistoryItem,
   CallHistory,
+  Dashboard,
+  SmsSession,
+  SmsMessage,
+  SmsSessionInfo,
 } from '@bicomsystems/bicom-sdk';
 import { computed, onMounted, onBeforeUnmount } from 'vue';
 import AppHeader from './components/AppHeader.vue';
@@ -42,6 +46,7 @@ import { useToast } from 'primevue';
 import { router } from './router';
 import { useSdkStore } from './stores/connection';
 import { db } from './helpers/db';
+import { LocalStorageKeys } from './helpers/LocalStorageKeys';
 
 const store = useSdkStore();
 const toast = useToast();
@@ -75,6 +80,11 @@ onMounted(() => {
   sdk.value.emitter.on(SdkDataUpdatedEvents.CALL_HISTORY_NEW_ITEM, handleCallHistoryNewItem);
   sdk.value.emitter.on(SdkDataUpdatedEvents.CALL_HISTORY_MISSED_CALLS_COUNT, handleCallHistoryMissedCallsCount);
   sdk.value.emitter.on(SdkDataUpdatedEvents.CALL_HISTORY_CLEARED, handleCallHistoryCleared);
+  sdk.value.emitter.on(SdkDataUpdatedEvents.DASHBOARD_UPDATED, handleDashboardUpdated);
+  sdk.value.emitter.on(SdkDataUpdatedEvents.SMS_SESSIONS_UPDATED, handleSmsSessionsUpdated);
+  sdk.value.emitter.on(SdkDataUpdatedEvents.SMS_SESSIONS_DELETED, handleSmsSessionsDeleted);
+  sdk.value.emitter.on(SdkDataUpdatedEvents.SMS_MESSAGES_UPDATED, handleSmsMessagesUpdated);
+  sdk.value.emitter.on(SdkDataUpdatedEvents.SMS_MESSAGES_DELETED, handleSmsMessagesDeleted);
 });
 
 onBeforeUnmount(() => {
@@ -101,6 +111,11 @@ onBeforeUnmount(() => {
   sdk.value.emitter.removeListener(SdkDataUpdatedEvents.CALL_HISTORY_NEW_ITEM, handleCallHistoryNewItem);
   sdk.value.emitter.removeListener(SdkDataUpdatedEvents.CALL_HISTORY_MISSED_CALLS_COUNT, handleCallHistoryMissedCallsCount);
   sdk.value.emitter.removeListener(SdkDataUpdatedEvents.CALL_HISTORY_CLEARED, handleCallHistoryCleared);
+  sdk.value.emitter.removeListener(SdkDataUpdatedEvents.DASHBOARD_UPDATED, handleDashboardUpdated);
+  sdk.value.emitter.removeListener(SdkDataUpdatedEvents.SMS_SESSIONS_UPDATED, handleSmsSessionsUpdated);
+  sdk.value.emitter.removeListener(SdkDataUpdatedEvents.SMS_SESSIONS_DELETED, handleSmsSessionsDeleted);
+  sdk.value.emitter.removeListener(SdkDataUpdatedEvents.SMS_MESSAGES_UPDATED, handleSmsMessagesUpdated);
+  sdk.value.emitter.removeListener(SdkDataUpdatedEvents.SMS_MESSAGES_DELETED, handleSmsMessagesDeleted);
 });
 
 function handleNewVoicemails(voicemails: Voicemail[]) {
@@ -155,6 +170,7 @@ function handlePwpConnectionStateChanged(connectionState: PwpServiceConnectionSt
       toast.add({ severity: 'info', summary: 'Info', detail: 'Connected', life: 2000 });
 
       initializeCallHistory();
+      initializeSms();
       break;
   }
 }
@@ -185,6 +201,19 @@ function initializeCallHistory() {
       });
     }
   });
+}
+
+async function initializeSms() {
+  const storedSmsSessions = await db.smsSessions.toArray();
+  const storedMessages = await db.smsMessages.toArray();
+  const syncTimestapString = localStorage.getItem(LocalStorageKeys.SMS_SYNC_TIMESTAP);
+  const syncTimestamp = syncTimestapString ? Number(syncTimestapString) : 0;
+  try {
+    const newSyncTimestamp = await sdk.value.initializeSms(storedSmsSessions, storedMessages, syncTimestamp);
+    localStorage.setItem(LocalStorageKeys.SMS_SYNC_TIMESTAP, newSyncTimestamp.toString());
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Error', detail: err.message ? err.message : 'Initialize sms failed', life: 2000 });
+  }
 }
 
 function storeEnhancedServices() {
@@ -261,6 +290,10 @@ function handleBlockCallerIdUpdated(blockCallerId: BlockCallerId) {
   store.setBlockCallerId(blockCallerId);
 }
 
+function handleDashboardUpdated(dashboard: Dashboard) {
+  store.setDashboard(dashboard);
+}
+
 function handleCallHistoryCleared(timestamp: number) {
   db.callHistory.get(0).then((item) => {
     if (item !== undefined) {
@@ -270,7 +303,7 @@ function handleCallHistoryCleared(timestamp: number) {
         lastDeleted: timestamp,
         missedCallsCount: 0,
         syncTimestamp: timestamp,
-        extension: sdk.value.profileInfo.extension,
+        chatUserId: sdk.value.profileInfo.extension,
       };
       store.setCallHistory(clearedCallHistory);
       db.callHistory.put(clearedCallHistory);
@@ -288,7 +321,7 @@ function handleCallHistoryMissedCallsCount(count: number) {
         lastDeleted: item.lastDeleted,
         missedCallsCount: count,
         syncTimestamp: item.syncTimestamp,
-        extension: sdk.value.profileInfo.extension,
+        chatUserId: sdk.value.profileInfo.extension,
       };
 
       store.setCallHistory(missedCallsCountCallHistory);
@@ -313,13 +346,37 @@ function handleCallHistoryNewItem(callHistoryItem: CallHistoryItem) {
         lastDeleted: item.lastDeleted,
         missedCallsCount: missedCallsCount,
         syncTimestamp: callHistoryItem.timestamp,
-        extension: sdk.value.profileInfo.extension,
+        chatUserId: sdk.value.profileInfo.extension,
       };
 
       store.setCallHistory(callHistoryWithNewItem);
       db.callHistory.put(callHistoryWithNewItem);
     }
   });
+}
+
+function handleSmsSessionsUpdated(smsSessions: SmsSession[]) {
+  store.setSmsSessions(smsSessions);
+  smsSessions.forEach((smsSession) => {
+    db.smsSessions.put(smsSession.info, smsSession.info.sessionId);
+  });
+}
+
+function handleSmsSessionsDeleted(sessionIds: string[]) {
+  db.smsSessions.bulkDelete(sessionIds);
+}
+
+function handleSmsMessagesUpdated(messages: SmsMessage[]) {
+  messages.forEach((message) => {
+    db.smsMessages.put(message, [message.messageUid, message.sessionId]);
+  });
+}
+
+function handleSmsMessagesDeleted(sessionId: string, messageIds: string[]) {
+  const deleteKeys = messageIds.map((messageId) => {
+    return [messageId, sessionId];
+  });
+  db.smsMessages.bulkDelete(deleteKeys);
 }
 </script>
 

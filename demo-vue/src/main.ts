@@ -15,6 +15,8 @@ import {
   OverlayBadge,
   InputNumber,
   RadioButton,
+  VirtualScroller,
+  FileUpload,
 } from 'primevue';
 import DialogService from 'primevue/dialogservice';
 import ConfirmationService from 'primevue/confirmationservice';
@@ -64,6 +66,8 @@ app
   .component('OverlayBadge', OverlayBadge)
   .component('InputNumber', InputNumber)
   .component('RadioButton', RadioButton)
+  .component('VirtualScroller', VirtualScroller)
+  .component('FileUpload', FileUpload)
   .use(PrimeVue, {
     // Default theme configuration
     theme: {
