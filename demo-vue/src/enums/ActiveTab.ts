@@ -8,4 +8,6 @@ export enum ActiveTab {
   PWP_CONFIG,
   USERS,
   CALL_HISTORY,
+  DASHBOARD,
+  SMS,
 }

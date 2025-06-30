@@ -1,6 +1,6 @@
 <template>
   <div class="card">
-    <Tabs v-model:value="selectedTab">
+    <Tabs v-model:value="selectedTab" :lazy="true">
       <TabList>
         <Tab :value="ActiveTab.ACTIVE_CALLS">Active Calls</Tab>
         <Tab :value="ActiveTab.DYNAMIC_CONFERENCES">Dynamic Conferences</Tab>
@@ -11,6 +11,8 @@
         <Tab :value="ActiveTab.PWP_CONFIG">Pwp config</Tab>
         <Tab :value="ActiveTab.USERS">Users</Tab>
         <Tab v-if="isCallHistoryEnabled()" :value="ActiveTab.CALL_HISTORY">Call history</Tab>
+        <Tab :value="ActiveTab.DASHBOARD">Dashboard</Tab>
+        <Tab :value="ActiveTab.SMS">Sms</Tab>
       </TabList>
       <TabPanels>
         <TabPanel :value="ActiveTab.ACTIVE_CALLS">
@@ -52,6 +54,12 @@
         <TabPanel v-if="isCallHistoryEnabled()" :value="ActiveTab.CALL_HISTORY">
           <CallHistory @call="call" />
         </TabPanel>
+        <TabPanel :value="ActiveTab.DASHBOARD">
+          <Dashboard />
+        </TabPanel>
+        <TabPanel :value="ActiveTab.SMS">
+          <SmsTab />
+        </TabPanel>
       </TabPanels>
     </Tabs>
   </div>
@@ -83,6 +91,8 @@ import MobilePhones from './UserConf/MobilePhones.vue';
 import PwpConfig from './PwpConf/PwpConfig.vue';
 import Users from './Users/Users.vue';
 import CallHistory from './CallHistory.vue';
+import Dashboard from './Dashboard.vue';
+import SmsTab from './Sms/SmsTab.vue';
 
 const store = useSdkStore();
 const attrs = useAttrs();

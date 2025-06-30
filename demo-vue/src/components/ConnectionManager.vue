@@ -28,6 +28,7 @@ import { LocalStorageKeys } from '../helpers/LocalStorageKeys';
 import { useSdkStore } from '../stores/connection';
 import { PwpConnectionState } from '@bicomsystems/bicom-sdk';
 import { v4 as uuidv4 } from 'uuid';
+import { db } from '../helpers/db';
 
 const store = useSdkStore();
 const emit = defineEmits(['connect', 'disconnect', 'connectSkipSIP']);
@@ -64,7 +65,33 @@ onMounted(() => {
   }
 });
 
+function userChanged() {
+  const storedAuthData = localStorage.getItem(LocalStorageKeys.AUTH);
+  if (storedAuthData) {
+    const authData = JSON.parse(storedAuthData);
+    if (email.value !== authData.email || host.value !== authData.host) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function clearStoredData() {
+  localStorage.clear();
+  return db.delete({ disableAutoOpen: false });
+}
+
 function connect() {
+  if (userChanged()) {
+    clearStoredData().then(() => {
+      executeConnect();
+    });
+  } else {
+    executeConnect();
+  }
+}
+
+function executeConnect() {
   const authData = aggregatedAuthData.value;
   emit('connect', authData);
 
@@ -72,6 +99,16 @@ function connect() {
 }
 
 function connectSkipSIP() {
+  if (userChanged()) {
+    clearStoredData().then(() => {
+      executeConnectSkipSIP();
+    });
+  } else {
+    executeConnectSkipSIP();
+  }
+}
+
+function executeConnectSkipSIP() {
   const authData = aggregatedAuthData.value;
   emit('connectSkipSIP', authData);
 

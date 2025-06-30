@@ -25,6 +25,13 @@ import {
   BlockCallerId,
   CallHistory,
   CallHistoryItem,
+  Dashboard,
+  SmsSession,
+  FileSharing,
+  SmsMessage,
+  PwpConnectionState,
+  SmsEvents,
+  SmsInitState,
 } from "@bicomsystems/bicom-sdk";
 import { BicomSDK, SdkDataUpdatedEvents } from "@bicomsystems/bicom-sdk";
 import { SdkConnector, SdkConnectorListener } from "./SdkConnector";
@@ -33,6 +40,8 @@ import { CallModel } from "../types/CallModel";
 import { Device } from "@bicomsystems/bicom-sdk";
 import { ProfileInfo } from "@bicomsystems/bicom-sdk";
 import { VoicemailList } from "@bicomsystems/bicom-sdk";
+import { db } from "../helpers/db";
+import { LocalStorageKeys } from "../helpers/LocalStorageKeys";
 
 class DefaultSdkConnector implements SdkConnector {
   sdk: BicomSDK = new BicomSDK();
@@ -53,6 +62,8 @@ class DefaultSdkConnector implements SdkConnector {
   departments: string[] = [];
   currentUserPresenceExpiry = 0;
   callHistory: CallHistory | undefined = undefined;
+  dashboard: Dashboard | undefined = undefined;
+  fileSharing: FileSharing | undefined = undefined;
 
   constructor() {
     this.sdk.emitter.on(
@@ -67,6 +78,9 @@ class DefaultSdkConnector implements SdkConnector {
       SdkConnectionsEvents.PWP_SERVICE_CONNECTION_STATE_CHANGED,
       (pwpServiceConnectionState: PwpServiceConnectionState) => {
         this.listener?.onPwpServiceConnectionChange(pwpServiceConnectionState);
+        if (pwpServiceConnectionState.state === PwpConnectionState.CONNECTED) {
+          this.initializeSms();
+        }
       }
     );
 
@@ -151,6 +165,14 @@ class DefaultSdkConnector implements SdkConnector {
       SdkDataUpdatedEvents.CALL_HISTORY_MISSED_CALLS_COUNT,
       (count: number) => {
         this.listener?.onCallHistoryMissedCallsCount(count);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.DASHBOARD_UPDATED,
+      (dashboard: Dashboard) => {
+        this.dashboard = dashboard;
+        this.listener?.onDashboardUpdated(dashboard);
       }
     );
 
@@ -255,6 +277,56 @@ class DefaultSdkConnector implements SdkConnector {
       SdkDataUpdatedEvents.BLOCK_CALLER_ID_UPDATED,
       (blockCallerId: BlockCallerId) => {
         this.listener?.onBlockCallerIdUpdated(blockCallerId);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.BLOCK_CALLER_ID_UPDATED,
+      (blockCallerId: BlockCallerId) => {
+        this.listener?.onBlockCallerIdUpdated(blockCallerId);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.SMS_SESSIONS_UPDATED,
+      (smsSessions: SmsSession[]) => {
+        this.listener?.onSmsSessionsUpdated(smsSessions);
+        smsSessions.forEach((smsSession) => {
+          db.smsSessions.put(smsSession.info, smsSession.info.sessionId);
+        });
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.SMS_SESSIONS_DELETED,
+      (sessionIds: string[]) => {
+        db.smsSessions.bulkDelete(sessionIds);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.SMS_MESSAGES_DELETED,
+      (sessionId: string, messageIds: string[]) => {
+        const deleteKeys = messageIds.map((messageId) => {
+          return [messageId, sessionId];
+        });
+        db.smsMessages.bulkDelete(deleteKeys);
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkDataUpdatedEvents.SMS_MESSAGES_UPDATED,
+      (messages: SmsMessage[]) => {
+        messages.forEach((message) => {
+          db.smsMessages.put(message, [message.messageUid, message.sessionId]);
+        });
+      }
+    );
+
+    this.sdk.emitter.on(
+      SdkConnectionsEvents.SMS_INIT_STATE_CHANGED,
+      (state: SmsInitState) => {
+        this.listener?.onSmsInitStateUpdated(state);
       }
     );
   }
@@ -551,6 +623,36 @@ class DefaultSdkConnector implements SdkConnector {
 
   seenCallHistory(): Promise<unknown> {
     return this.sdk.seenCallHistory();
+  }
+
+  smsSession(number: string): Promise<SmsSession> {
+    return this.sdk.smsSession(number);
+  }
+
+  getFileSharing(): FileSharing {
+    return this.sdk.getFileSharing();
+  }
+
+  async initializeSms() {
+    const storedSmsSessions = await db.smsSessions.toArray();
+    const storedMessages = await db.smsMessages.toArray();
+    const syncTimestapString = localStorage.getItem(
+      LocalStorageKeys.SMS_SYNC_TIMESTAP
+    );
+    const syncTimestamp = syncTimestapString ? Number(syncTimestapString) : 0;
+    try {
+      const newSyncTimestamp = await this.sdk.initializeSms(
+        storedSmsSessions,
+        storedMessages,
+        syncTimestamp
+      );
+      localStorage.setItem(
+        LocalStorageKeys.SMS_SYNC_TIMESTAP,
+        newSyncTimestamp.toString()
+      );
+    } catch (err) {
+      //do nothing
+    }
   }
 }
 

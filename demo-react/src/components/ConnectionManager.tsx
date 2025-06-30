@@ -6,6 +6,7 @@ import { InputIcon } from "primereact/inputicon";
 import "./ConnectionManager.css";
 import { LocalStorageKeys } from "../helpers/LocalStorageKeys";
 import { v4 as uuidv4 } from "uuid";
+import { db } from "../helpers/db";
 
 interface ConnectionManagerProps {
   onConnect: (
@@ -37,7 +38,33 @@ function ConnectionManager(props: ConnectionManagerProps) {
   const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
 
+  const userChanged = () => {
+    const storedAuthData = localStorage.getItem(LocalStorageKeys.AUTH);
+    if (storedAuthData) {
+      const authData: AuthData = JSON.parse(storedAuthData);
+      if (email !== authData.email || host !== authData.host) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const clearStoredData = () => {
+    localStorage.clear();
+    return db.delete({ disableAutoOpen: false });
+  };
+
   const connect = () => {
+    if (userChanged()) {
+      clearStoredData().then(() => {
+        executeConnect();
+      });
+    } else {
+      executeConnect();
+    }
+  };
+
+  const executeConnect = () => {
     const authData: AuthData = {
       host: host,
       email: email,
@@ -49,6 +76,16 @@ function ConnectionManager(props: ConnectionManagerProps) {
   };
 
   const connectSkipSIP = () => {
+    if (userChanged()) {
+      clearStoredData().then(() => {
+        executeConnectSkipSIP();
+      });
+    } else {
+      executeConnectSkipSIP();
+    }
+  };
+
+  const executeConnectSkipSIP = () => {
     const authData: AuthData = {
       host: host,
       email: email,

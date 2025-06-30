@@ -20,6 +20,9 @@ import {
   Voicemail,
   VoicemailDownload,
   VoicemailList,
+  Dashboard,
+  SmsSession,
+  FssFile,
 } from "@bicomsystems/bicom-sdk";
 import StaticConferences from "./conferences/StaticConferences";
 import DynamicConferences from "./conferences/DynamicConferences";
@@ -36,6 +39,8 @@ import MobilePhones from "./userconf/MobilePhones";
 import PwpConfig from "./pwpconfig/PwpConfig";
 import UsersComponent from "./users/Users";
 import CallHistoryComponent from "./call/CallHistory";
+import DashboardComponent from "./dashboard/DashboardComponent";
+import SmsTestingTab from "./sms/SmsTestingTab";
 
 interface MainContentProps {
   sdkConnector: SdkConnector;
@@ -71,6 +76,8 @@ interface MainContentProps {
   clearCallHistory: () => void;
   seenCallHistory: () => void;
   isCallHistoryEnabled: boolean;
+  dashboard: Dashboard | undefined;
+  smsSessions: SmsSession[];
 }
 
 function MainContent(props: MainContentProps) {
@@ -443,6 +450,29 @@ function MainContent(props: MainContentProps) {
     return props.sdkConnector.downloadAvatar(avatar);
   };
 
+  const getSmsSession = (number: string) => {
+    return props.sdkConnector.smsSession(number);
+  };
+
+  const uploadFile = (file: File) => {
+    try {
+      const fileSharing = props.sdkConnector.getFileSharing();
+      const fileId = `${file.name}-${file.size}-${file.lastModified}`;
+      return fileSharing.upload(file, fileId);
+    } catch (err: unknown) {
+      return Promise.reject(err);
+    }
+  };
+
+  const downloadFile = (fssFile: FssFile) => {
+    try {
+      const fileSharing = props.sdkConnector.getFileSharing();
+      return fileSharing.download(fssFile);
+    } catch (err: unknown) {
+      return Promise.reject(err);
+    }
+  };
+
   return (
     <div>
       <AddConferenceParticipantsDialog
@@ -564,6 +594,17 @@ function MainContent(props: MainContentProps) {
             />
           </TabPanel>
         )}
+        <TabPanel header="Dashboard">
+          <DashboardComponent dashboard={props.dashboard} />
+        </TabPanel>
+        <TabPanel header="Sms">
+          <SmsTestingTab
+            smsSessions={props.smsSessions}
+            getSmsSession={getSmsSession}
+            uploadFile={uploadFile}
+            downloadFile={downloadFile}
+          ></SmsTestingTab>
+        </TabPanel>
       </TabView>
     </div>
   );

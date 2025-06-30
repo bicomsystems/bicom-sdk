@@ -1,0 +1,27 @@
+.sms-session {
+  display: flex;
+  flex-direction: column;
+  justify-content: start;
+  gap: 15px;
+  flex-grow: 0.6;
+}
+
+.sms-messages-list {
+  width: 100%;
+  height: 100vh;
+}
+
+.sms-message-item {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sms-message-delete-button {
+  height: 50px;
+}
+
+.sms-message-download-button {
+  height: 50px;
+}

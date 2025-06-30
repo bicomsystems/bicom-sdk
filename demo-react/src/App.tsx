@@ -33,6 +33,9 @@ import {
   BlockCallerId,
   CallHistory,
   CallHistoryItem,
+  Dashboard,
+  SmsSession,
+  SmsInitState,
 } from "@bicomsystems/bicom-sdk";
 import { Conference, StaticConferenceInfo } from "@bicomsystems/bicom-sdk";
 import { Sidebar } from "primereact/sidebar";
@@ -94,6 +97,7 @@ function App() {
     BlockCallerId.DISABLE
   );
   const [callMonitorEnabled, setCallMonitorEnabled] = useState(false);
+  const [dashboard, setDashboard] = useState<Dashboard | undefined>(undefined);
 
   const showToastMessage = (message: ToastMessageOptions) => {
     toast.current?.show(message);
@@ -102,6 +106,8 @@ function App() {
   const [isCallHistoryEnabled, setCallHistoryEnabled] = useState(
     sdkConnector.isFeatureEnabled(SystemFeature.CALL_HISTORY_SYNC)
   );
+
+  const [smsSessions, setSmsSessions] = useState<SmsSession[]>([]);
 
   const connect = (
     host: string,
@@ -497,7 +503,7 @@ function App() {
           lastDeleted: timestamp,
           missedCallsCount: 0,
           syncTimestamp: timestamp,
-          extension: sdkConnector.profileInfo?.extension,
+          chatUserId: sdkConnector.profileInfo?.chatUserId,
         };
         setCallHistory(clearedCallHistory);
         db.callHistory.put(clearedCallHistory);
@@ -523,7 +529,7 @@ function App() {
           lastDeleted: item.lastDeleted,
           missedCallsCount: missedCallsCount,
           syncTimestamp: callHistoryItem.timestamp,
-          extension: sdkConnector.profileInfo?.extension,
+          chatUserId: sdkConnector.profileInfo?.chatUserId,
         };
 
         setCallHistory(callHistoryWithNewItem);
@@ -541,7 +547,7 @@ function App() {
           lastDeleted: item.lastDeleted,
           missedCallsCount: count,
           syncTimestamp: item.syncTimestamp,
-          extension: sdkConnector.profileInfo?.extension,
+          chatUserId: sdkConnector.profileInfo?.chatUserId,
         };
 
         setCallHistory(missedCallsCountCallHistory);
@@ -570,6 +576,10 @@ function App() {
           });
         }
       });
+    }
+
+    onDashboardUpdated(dashboard: Dashboard) {
+      setDashboard(dashboard);
     }
 
     onParkingLotsUpdated(pLots: ParkingLot[]) {
@@ -628,6 +638,60 @@ function App() {
 
     onCallHistoryUpdated(callHistory: CallHistory) {
       setCallHistory(callHistory);
+    }
+
+    onSmsSessionsUpdated(smsSessions: SmsSession[]) {
+      const sortedSessions = smsSessions.sort((s1, s2) => {
+        const lastMessageTimestamp1 = s1.info.lastMessage
+          ? s1.info.lastMessage.timestamp
+          : 0;
+        const lastMessageTimestamp2 = s2.info.lastMessage
+          ? s2.info.lastMessage.timestamp
+          : 0;
+        if (lastMessageTimestamp1 > lastMessageTimestamp2) {
+          return -1;
+        } else if (lastMessageTimestamp1 === lastMessageTimestamp2) {
+          return 0;
+        } else {
+          return 1;
+        }
+      });
+      setSmsSessions(sortedSessions);
+    }
+
+    onSmsInitStateUpdated(state: SmsInitState) {
+      switch (state) {
+        case SmsInitState.INIT_DONE: {
+          const toast: ToastMessageOptions = {
+            severity: "info",
+            summary: "Info",
+            detail: "Sms initialized",
+            life: 2000,
+          };
+          showToastMessage(toast);
+          break;
+        }
+        case SmsInitState.INIT_FAILED: {
+          const toast: ToastMessageOptions = {
+            severity: "error",
+            summary: "Error",
+            detail: "Sms initialization failed",
+            life: 2000,
+          };
+          showToastMessage(toast);
+          break;
+        }
+        case SmsInitState.INIT_IN_PROGRESS: {
+          const toast: ToastMessageOptions = {
+            severity: "info",
+            summary: "Info",
+            detail: "Sms initializing",
+            life: 2000,
+          };
+          showToastMessage(toast);
+          break;
+        }
+      }
     }
   }
 
@@ -699,6 +763,8 @@ function App() {
           clearCallHistory={clearCallHistory}
           seenCallHistory={seenCallHistory}
           isCallHistoryEnabled={isCallHistoryEnabled}
+          dashboard={dashboard}
+          smsSessions={smsSessions}
         />
       </div>
       <Toast position="bottom-right" ref={toast} />
