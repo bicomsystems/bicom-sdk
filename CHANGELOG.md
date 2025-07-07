@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.6]
+
+- Fix issues with incoming calls
+
 ## [1.0.5]
 
 - SMS
