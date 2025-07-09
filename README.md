@@ -4,6 +4,10 @@
 
 This repository contains two demo applications, `demo-vue` and `demo-react`, which demonstrate the use of the SDK provided in github npm package registry. Both applications are Vite-based, providing a fast and modern development experience.
 
+## Documentation
+
+Documentation for sdk can be found [here](./SDKDOCS.md)
+
 ## Project Structure
 
 ```
