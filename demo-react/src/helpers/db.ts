@@ -1,8 +1,4 @@
-import {
-  CallHistory,
-  SmsMessage,
-  SmsSessionInfo,
-} from "@bicomsystems/bicom-sdk";
+import { CallHistory, SmsMessage, SmsSessionInfo } from "@bicomsystems/bicom-sdk";
 import Dexie, { EntityTable, Table } from "dexie";
 
 class MyAppDb extends Dexie {

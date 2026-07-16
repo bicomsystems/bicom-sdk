@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.7]
+
+- Move sdk from github npm registry to npmjs registry
+
 ## [1.0.6]
 
 - Fix issues with incoming calls

@@ -1,6 +1,7 @@
 import { Divider } from "primereact/divider";
 import { Button } from "primereact/button";
-import { Direction, CallHistoryItem } from "@bicomsystems/bicom-sdk";
+import { Direction } from "@bicomsystems/bicom-sdk";
+import { CallHistoryItem } from "@bicomsystems/bicom-sdk";
 
 interface CallHistoryItemProps {
   callHistoryItem: CallHistoryItem;

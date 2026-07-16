@@ -1,9 +1,5 @@
 import { TabPanel, TabView } from "primereact/tabview";
-import {
-  AdditionalOptions,
-  PwpConfigItem,
-  SipConfig,
-} from "@bicomsystems/bicom-sdk";
+import { AdditionalOptions, PwpConfigItem, SipConfig } from "@bicomsystems/bicom-sdk";
 import ConfigItems from "./ConfigItems";
 import SipConfigComponent from "./SipConfig";
 import AdditionalOptionsComponent from "./AdditionalOptions";
