@@ -596,7 +596,7 @@ function MainContent(props: MainContentProps) {
         )}
         <TabPanel header="Dashboard">
           <DashboardComponent dashboard={props.dashboard} />
-        </TabPanel>
+		</TabPanel>
         <TabPanel header="Sms">
           <SmsTestingTab
             smsSessions={props.smsSessions}

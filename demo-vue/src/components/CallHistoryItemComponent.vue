@@ -12,7 +12,8 @@
 </template>
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Direction, CallHistoryItem } from '@bicomsystems/bicom-sdk';
+import { Direction } from '@bicomsystems/bicom-sdk';
+import { CallHistoryItem } from '@bicomsystems/bicom-sdk';
 
 const props = defineProps<{ callItem: CallHistoryItem }>();
 

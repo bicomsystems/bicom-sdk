@@ -1,10 +1,5 @@
 import "./ActiveCalls.css";
-import {
-  Call,
-  CallType,
-  ParkingLot,
-  SIPSessionState,
-} from "@bicomsystems/bicom-sdk";
+import { Call, CallType, ParkingLot, SIPSessionState } from "@bicomsystems/bicom-sdk";
 import { TabPanel, TabView } from "primereact/tabview";
 import { CallModel } from "../../types/CallModel";
 import { ConferenceParticipant } from "@bicomsystems/bicom-sdk";

@@ -6,7 +6,7 @@ This repository contains two demo applications, `demo-vue` and `demo-react`, whi
 
 ## Documentation
 
-Documentation for sdk can be found [here](./SDKDOCS.md)
+Full API reference: **Coming soon**.
 
 ## Project Structure
 
@@ -42,11 +42,7 @@ cd demo-vue
 cd demo-react
 ```
 
-### 3. Modify .npmrc file
-
-BicomSDK is published as npm package to github npm registry. To install BicomSDK we need to modify npmrc file with access token (classic) from github account that has access to BicomSDK repository. For tutorial on how to generate access token (clasic) follow this [link](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-personal-access-token-classic).
-
-### 4. Install Dependencies
+### 3. Install Dependencies
 
 Run the following command to install the dependencies:
 
@@ -54,7 +50,7 @@ Run the following command to install the dependencies:
 npm install
 ```
 
-### 5. Start the Development Server
+### 4. Start the Development Server
 
 To start the Vite development server, run:
 
